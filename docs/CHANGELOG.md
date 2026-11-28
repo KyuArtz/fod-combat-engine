@@ -48,7 +48,7 @@
 - Added stress-runner regression tests for batch reports, replay determinism, turn-limit
   detection, invalid-state detection and configuration validation.
 - Corrected package and internal changelog version metadata to 0.1.4; the preceding
-  combat interaction hardening release is 0.1.3. Test suite now contains 34 passing tests.
+  combat interaction hardening release is 0.1.3.
 
 
 ## 0.1.3: combat interaction hardening
@@ -65,7 +65,7 @@
   absorption, independent status-stack expiry and potency, cooldown timing,
   conditional enemy AI skill selection, and multi-hit termination on defeat.
 - Added an interpreter-level regression test confirming skill use marks cooldowns
-  as newly applied. Test suite now contains 34 passing tests.
+  as newly applied.
 
 
 ## 0.1.2: combat reliability pass
@@ -85,7 +85,7 @@
 - Enemy targeting handles missing/invalid HP and stat values safely; AI policy validation
   rejects malformed HP thresholds, condition keys and action definitions.
 - Added isolated regression coverage for damage, status, cooldown, skill transaction and AI
-  boundaries. Test suite now contains 27 passing tests.
+  boundaries.
 
 
 ## 0.1.1: bug fix for probability validation in the skill interpreter
@@ -95,7 +95,7 @@
   descriptive `RangeError` without consuming RNG state.
 - Deterministic behavior preserved for valid inputs.
 - Added four tests covering seed normalization, deterministic sequences, boundaries
-  and invalid inputs. Test suite now contains 20 passing tests.
+  and invalid inputs.
 
 
 ## 0.1.0: clean start
@@ -120,5 +120,4 @@
 - Party/roster minimums relaxed: `maxActive` is a cap, rosters and encounter waves need only one combatant.
 - Node engine requirement raised to 18.17 (recursive `readdir` used by the layering test).
 - Fresh tests: engine smoke, determinism, reserve deployment, empty-registry guards,
-  registration, injected UI, layering guard and small parties. Test suite now contains
-  13 passing tests.
+  registration, injected UI, layering guard and small parties.
