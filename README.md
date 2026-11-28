@@ -86,3 +86,23 @@ battle.close();
 
 A custom `ui` (GUI, test double) only needs the methods listed in `core/headlessUI.js`.
 `testkit/headless.js` wraps all of this for silent, scripted battles.
+
+
+## Deterministic stress testing (0.1.4)
+
+Run a seeded batch using the generic test parties:
+
+```bash
+npm run stress -- 1000 1
+```
+
+The arguments are `[battleCount] [startSeed]`. The default run performs 1,000
+battles beginning at seed 1, limits each battle to 1,000 actor turns, and replays
+every tenth seed to check determinism. The JSON report includes outcomes, battle
+length percentiles, damage/healing/skill metrics, invalid-state failures, crashes,
+turn-limit failures and reproducible seeds.
+
+For a custom game roster, import `runStressTest` from `simulator/stressTest.js`
+and supply fresh `partyFactory` and `opponentFactory` functions. Factories must
+create new actor instances for every battle. Set `includeBattleSummaries: true`
+to retain per-battle metrics, or `verifyEvery: 0` to disable replay checks.

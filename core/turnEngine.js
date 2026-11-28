@@ -32,6 +32,7 @@ function createTurnEngine(context) {
     onRoundStart = () => {},
     say = () => {},
     events = createEventBus(),
+    maxTurns = Infinity,
   } = context;
 
   function turnStart(actor) {
@@ -83,6 +84,7 @@ function createTurnEngine(context) {
 
   async function runRounds() {
     const actedThisRound = new Set();
+    let turnsTaken = 0;
     output.log(`\n========== ROUND ${state.round} ==================================================================\n`);
     emitCombatEvent(events, "RoundStarted", { round: state.round });
     onRoundStart();
@@ -91,6 +93,14 @@ function createTurnEngine(context) {
       if (getResult()) break;
       const actor = getNextActor();
       if (!actor) break;
+      turnsTaken++;
+      if (turnsTaken > maxTurns) {
+        const error = new Error(`Battle exceeded the configured limit of ${maxTurns} actor turns.`);
+        error.code = "BATTLE_TURN_LIMIT";
+        error.turnsTaken = turnsTaken - 1;
+        error.maxTurns = maxTurns;
+        throw error;
+      }
 
       const actionSkipped = turnStart(actor);
       if (!actor.alive) {

@@ -21,6 +21,7 @@ async function playHeadless({
   opponentFactory,
   symmetricEvasion,
   onEncounterComplete,
+  maxTurns,
 } = {}) {
   // Battles started without a terminal need an explicit formation order.
   if (!partyOrder && partyFactory) partyOrder = partyFactory({ side: "ally" }).map((actor) => actor.id);
@@ -56,6 +57,7 @@ async function playHeadless({
     events: eventBus,
     controllers: { player: playerController, ...controllers },
     ...(onEncounterComplete ? { onEncounterComplete } : {}),
+    ...(maxTurns !== undefined ? { maxTurns } : {}),
   });
   try {
     const result = await battle.run();
