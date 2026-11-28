@@ -36,6 +36,9 @@ function nextFloat(rng) {
 
 // True with the given percent chance (0-100). 0 never succeeds, 100 always does.
 function rollPercent(rng, percent) {
+  if (typeof percent !== "number" || !Number.isFinite(percent) || percent < 0 || percent > 100) {
+    throw new RangeError(`Chance must be a finite number between 0 and 100, received ${String(percent)}.`);
+  }
   return nextFloat(rng) * 100 < percent;
 }
 
