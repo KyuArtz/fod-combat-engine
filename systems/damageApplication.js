@@ -3,6 +3,10 @@ const { absorbDamage } = require("./shields");
 // damageType ("Physical" or a mastery type such as "Kinetic") lets adaptive shields
 // adapt to what they absorb; leave it out for typeless damage.
 function applyDamage(target, amount, say, onIncapacitated = () => {}, damageType = null) {
+  if (!Number.isFinite(amount) || amount < 0) {
+    throw new RangeError("Damage amount must be a finite, non-negative number.");
+  }
+  if (!target || !Array.isArray(target.shields)) throw new TypeError("Damage target must have a shields array.");
   const shieldBefore = target.shields.reduce((sum, shield) => sum + shield.value, 0);
   const remaining = absorbDamage(target, amount, damageType, (type, resistance) => {
     say(`${target.name}'s Adaptive Barrier adapts to ${type} damage (+${resistance}% resistance).`);
@@ -21,6 +25,9 @@ function applyDamage(target, amount, say, onIncapacitated = () => {}, damageType
 }
 
 function heal(target, amount) {
+  if (!Number.isFinite(amount) || amount < 0) {
+    throw new RangeError("Healing amount must be a finite, non-negative number.");
+  }
   if (!target.alive) return 0;
   const before = target.hp;
   target.hp = Math.min(target.stats.HP, target.hp + amount);

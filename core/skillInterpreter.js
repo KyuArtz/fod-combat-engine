@@ -13,8 +13,16 @@ function createSkillInterpreter(context) {
 
   function runSkill(data, skill, actor, { mode, target } = {}) {
     const variant = skill.targeting === "mode" ? skill.modes.find((candidate) => candidate.id === mode) : skill;
-    if (!variant) return false;
-    if (variant?.targeting === "ally" && target) {
+    if (!variant || !actor?.alive) return false;
+    const targeting = variant.targeting || skill.targeting;
+    if (["ally", "enemy"].includes(targeting)) {
+      const expectedSide = targeting === "ally" ? actor.side : (actor.side === "ally" ? "enemy" : "ally");
+      if (!target?.alive || target.side !== expectedSide) {
+        say(`${skill.name} requires a living ${targeting} target.`);
+        return false;
+      }
+    }
+    if (targeting === "ally" && target) {
       if (skill.excludeSelf && target.id === actor.id) {
         say(`${skill.name} cannot target its user.`);
         return false;
@@ -28,21 +36,49 @@ function createSkillInterpreter(context) {
       say(skill.unavailableMessage || `${skill.name} is unavailable (MP/cooldown).`);
       return false;
     }
-    pay(actor, skill.cost);
-    actor.cooldowns[skill.key] = skill.cooldown;
-    const run = { data, skill, actor, target, mode, results: {}, after: [] };
-    const messageValues = { actor: actor.name, target: target && target.name };
-    if (variant.announce) say(formatMessage(variant.announce, messageValues));
-    for (const effect of variant.effects) effectRegistry.dispatch(effect, run);
-    if (variant.message) say(formatMessage(variant.message, { ...messageValues, ...run.results }));
-    for (const line of run.after) say(line);
 
-    for (const hook of (data.passive && data.passive.onSkillUsed) || []) {
-      if (!skill.tags.includes(hook.tag)) continue;
-      for (const effect of hook.effects) effectRegistry.dispatch(effect, run);
+    // Snapshot combatant state so a handler failure cannot leave a partial
+    // resource/cooldown/status/HP mutation behind. Event listeners and emitted
+    // presentation messages are intentionally outside this in-memory rollback.
+    const participants = new Set([...(state?.actors || []), actor, ...(target ? [target] : [])]);
+    const snapshots = [...participants].map((unit) => ({ unit, values: structuredClone(unit) }));
+    const rngSnapshot = state?.rng ? structuredClone(state.rng) : null;
+    const actorsSnapshot = state?.actors ? [...state.actors] : null;
+    const hadBattleTimers = Boolean(state && Object.hasOwn(state, "battleTimers"));
+    const timersSnapshot = hadBattleTimers ? structuredClone(state.battleTimers) : null;
+    try {
+      pay(actor, skill.cost);
+      actor.cooldowns ||= {};
+      actor.cooldowns[skill.key] = skill.cooldown;
+      const run = { data, skill, actor, target, mode, results: {}, after: [] };
+      const messageValues = { actor: actor.name, target: target && target.name };
+      if (variant.announce) say(formatMessage(variant.announce, messageValues));
+      for (const effect of variant.effects) effectRegistry.dispatch(effect, run);
+      if (variant.message) say(formatMessage(variant.message, { ...messageValues, ...run.results }));
+      for (const line of run.after) say(line);
+
+      for (const hook of (data.passive && data.passive.onSkillUsed) || []) {
+        if (!(skill.tags || []).includes(hook.tag)) continue;
+        for (const effect of hook.effects) effectRegistry.dispatch(effect, run);
+      }
+      lifecycle.passiveRegistry?.dispatch(actor, "skillUsed", { skill, target, mode, run });
+      return true;
+    } catch (error) {
+      for (const { unit, values } of snapshots) {
+        for (const field of Object.keys(unit)) delete unit[field];
+        Object.assign(unit, values);
+      }
+      if (rngSnapshot && state?.rng) {
+        for (const key of Object.keys(state.rng)) delete state.rng[key];
+        Object.assign(state.rng, rngSnapshot);
+      }
+      if (actorsSnapshot && state) state.actors = actorsSnapshot;
+      if (state) {
+        if (hadBattleTimers) state.battleTimers = timersSnapshot;
+        else delete state.battleTimers;
+      }
+      throw error;
     }
-    lifecycle.passiveRegistry?.dispatch(actor, "skillUsed", { skill, target, mode, run });
-    return true;
   }
 
   function buildSkills(data) {

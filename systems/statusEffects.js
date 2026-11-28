@@ -44,6 +44,20 @@ function getHighestPriorityCleanseEntry(statuses = {}) {
 }
 
 function addStatus(target, key, data) {
+  if (!target || typeof target !== "object") throw new TypeError("Status target is required.");
+  if (typeof key !== "string" || !key.trim()) throw new TypeError("Status ID must be a non-empty string.");
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new TypeError("Status data must be an object.");
+  if (data.turns !== undefined && (!Number.isInteger(data.turns) || data.turns < 1)) {
+    throw new RangeError("Status turns must be a positive integer when specified.");
+  }
+  if (data.stackable !== undefined && typeof data.stackable !== "boolean") {
+    throw new TypeError("Status stackable must be a boolean when specified.");
+  }
+  if (data.dotDamage !== undefined && (!Number.isFinite(data.dotDamage) || data.dotDamage < 0)) {
+    throw new RangeError("Status dotDamage must be a finite, non-negative number.");
+  }
+  if (!target.alive) return false;
+  if (!target.statuses || typeof target.statuses !== "object" || Array.isArray(target.statuses)) target.statuses = {};
   if ((target.passive?.immunities || []).includes(key)) return false;
   // Stagger delays readiness rather than deleting the actor's next action.
   // Reapplication refreshes the marker but never pushes CR back a second time.

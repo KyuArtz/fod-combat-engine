@@ -5,6 +5,14 @@ function validatePolicy(policy) {
   if (!policy || typeof policy.id !== "string" || !Array.isArray(policy.rules) || !policy.fallback) {
     throw new TypeError("Enemy AI policy needs an id, rules array and fallback action.");
   }
+  const actions = [...policy.rules.map((rule) => rule?.action), policy.fallback];
+  for (const action of actions) {
+    if (!action || !["skill", "basic"].includes(action.type) ||
+      (action.type === "skill" && (typeof action.key !== "string" || !action.key.trim())) ||
+      (action.target !== undefined && action.target !== "current")) {
+      throw new TypeError(`Invalid action in enemy AI policy "${policy.id}".`);
+    }
+  }
   for (const [index, rule] of policy.rules.entries()) {
     if (!Array.isArray(rule.when) || !rule.action || !["skill", "basic"].includes(rule.action.type)) {
       throw new TypeError(`Invalid rule ${index} in enemy AI policy "${policy.id}".`);
@@ -15,6 +23,12 @@ function validatePolicy(policy) {
       }
       if (condition.type === "chance" && !(Number.isFinite(condition.value) && condition.value >= 0 && condition.value <= 1)) {
         throw new TypeError(`Invalid chance in enemy AI policy "${policy.id}".`);
+      }
+      if (condition.type === "hpRatioAtMost" && !(Number.isFinite(condition.value) && condition.value >= 0 && condition.value <= 1)) {
+        throw new TypeError(`Invalid hpRatioAtMost threshold in enemy AI policy "${policy.id}".`);
+      }
+      if (["skillReady", "targetMissingStatus"].includes(condition.type) && (typeof condition.key !== "string" || !condition.key.trim())) {
+        throw new TypeError(`Condition ${condition.type} needs a non-empty key in enemy AI policy "${policy.id}".`);
       }
     }
   }
@@ -55,8 +69,8 @@ function createEnemyAI(context) {
   function conditionPasses(condition, actor, target) {
     switch (condition.type) {
       case "skillReady": return enemySkillReady(actor, condition.key);
-      case "hpRatioAtMost": return actor.hp / actor.stats.HP <= condition.value;
-      case "targetMissingStatus": return Boolean(target && !target.statuses[condition.key]);
+      case "hpRatioAtMost": return Number.isFinite(actor.stats?.HP) && actor.stats.HP > 0 && actor.hp / actor.stats.HP <= condition.value;
+      case "targetMissingStatus": return Boolean(target && !target.statuses?.[condition.key]);
       // Keep chance evaluation in rule order: earlier failed predicates consume no RNG.
       case "chance": return random() < condition.value;
       default: return false;
