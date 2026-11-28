@@ -44,3 +44,18 @@ test('skill interpreter rejects dead and wrong-side targets before charging MP',
   assert.equal(interpreter.runSkill({ characterId: 'test' }, skill, user, { target: ally }), false);
   assert.equal(user.mp, 40);
 });
+
+
+test('skill execution marks newly assigned cooldowns so the first later turn does not consume them', () => {
+  const user = actor('user', 'ally');
+  const target = actor('target', 'enemy');
+  const state = { actors: [user, target] };
+  const interpreter = createSkillInterpreter({
+    state, pay, ready, say() {}, addStatus() {}, addShield() {}, alive() { return []; }, applyDamage() {}, heal() {},
+    hitMastery() {}, hitPhysical() {}, makeActor() {}, effectRegistry: { dispatch() {} },
+  });
+  const skill = { key: 'burst', name: 'Burst', cost: 5, cooldown: 2, targeting: 'enemy', effects: [{}], tags: [] };
+  assert.equal(interpreter.runSkill({ characterId: 'test' }, skill, user, { target }), true);
+  assert.equal(user.cooldowns.burst, 2);
+  assert.equal(user.cooldownFresh.burst, true);
+});
