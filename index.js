@@ -54,4 +54,5 @@ module.exports = {
   getOpeningInitiative,
   main,
   ...require("./simulator/stressTest"),
+  ...require("./simulator/balanceAnalytics"),
 };

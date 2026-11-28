@@ -1,37 +1,75 @@
 # Changelog
 
-## 0.1.0: clean start
 
-- Created from the B6.4B prototype with all content removed: characters, enemies,
-  encounters, skill data, faction/tactical AI, reference data, reports and old docs.
-- Engine, systems and UI kept as-is, except:
-  - No default roster or encounter. `createBattle` needs `partyFactory`/interactive
-    selection and either `encounter` or `opponentFactory`.
-  - Content loaders (`characters/skills.js`, `roster.js`, `enemies.js`) read from empty registries.
-  - Faction list in `systems/factionAffinities.js` is empty.
-  - Passive default status id `verraToxicResistance` renamed to `affinityResistance`.
-- Removed CLI simulation and experiment tools (they were built around the old roster).
-- Fresh tests: engine smoke, determinism, reserve deployment, empty-registry guards.
-- Removed character-specific passive handlers (catalyst, tether, reinforcement, fracture,
-  recoil dampeners, resistance-on-heal), the `consumeTetherMarks` effect and its validation,
-  and old status labels. Added `data/placeholderPassive.js` and an empty `ROLE_PRIORITY` table.
-- Terminal I/O moved out of `core/`: `createBattle` takes an injected `ui` (silent headless
-  default, `ui/terminal.js` for readline play). `battleLog` moved to `core/`. The `input` and
-  `promptOutput` options moved to `createTerminalUI`.
-- Content registries now support `register(id, definition)`; factions use `registerFaction()`.
-- Party/roster minimums relaxed: `maxActive` is a cap, rosters and encounter waves need only one combatant.
-- Node engine requirement raised to 18.17 (recursive `readdir` used by the layering test).
-- New tests: registration, injected UI, layering guard, small parties (13 total).
+## 0.1.5: combat balance analytics and build comparison
 
 
-## 0.1.1: bug fix for probability validation in the skill interpreter
+- Added per-character event-stream analytics: damage dealt and received split by
+  HP vs. shield absorption, healing, skill usage, KOs, survival rate and average
+  remaining HP.
+- Added per-skill effectiveness metrics: uses, damage per use, healing and shield
+  utility, status applications and KOs. Attribution spans from action selection
+  through the end of the actor's turn, so effects resolving before the `SkillUsed`
+  event are credited to the skill that caused them.
+- Added encounter-level metrics: outcome, duration, party survival, average
+  remaining HP and a heuristic difficulty score. The difficulty score is a
+  diagnostic proxy for tuning encounters, not a calibrated player-experience measure.
+- Added enemy AI diagnostics for accepted and rejected decisions, target switching
+  and low-HP finish-opportunity conversion; these are heuristics rather than
+  ground-truth measures of policy quality.
+- Analytics are aggregated while battles stream instead of being retained per
+  battle, keeping large batches memory-bounded. Detailed per-battle analytics
+  remain opt-in through `includeBattleSummaries`.
+- Added `compareStressReports()` and `npm run compare -- [baseline] [candidate]`
+  comparing win rate, battle duration, per-character damage and survival, skill
+  damage per use, and configuration differences between two reports. Legacy 0.1.4
+  reports load for summary-level comparison only; per-skill and per-battle diffs
+  require both sides to be 0.1.5 or newer.
+- Added regression coverage for event attribution, streaming aggregation,
+  difficulty scoring, AI metrics, cross-build comparison and legacy report
+  compatibility.
 
-- Probabilities must be numeric, finite, and within 0–100
-- Invalid inputs throw a descriptive RangeError without consuming RNG state
-- Deterministic behavior preserved for valid inputs
-- Four new tests covering seed normalization, deterministic sequences, boundaries, and invalid inputs
+
+## 0.1.4: deterministic battle stress testing
+
+
+- Added a headless seeded batch simulator with configurable battle count, seed range,
+  per-battle actor-turn limits, controller policy and optional per-battle summaries.
+- Added deterministic replay checks at a configurable interval; replay mismatches retain
+  the failing seed and are reported separately from battle crashes.
+- Added post-battle state validation for actor identity, HP/MP bounds, alive/defeated
+  consistency, status/shield storage, shield values, round counters and RNG state.
+- Added machine-readable balance metrics for outcomes, win rate, rounds, turns, damage,
+  shield absorption, healing, skill usage, basic attacks, deaths, status applications
+  and rejected decisions, plus median and 95th-percentile battle duration.
+- Added a configurable actor-turn safety limit to stop runaway battle loops and report
+  the reproducible seed as a TURN_LIMIT failure.
+- Added `npm run stress -- [battleCount] [startSeed]` for local batch runs.
+- Added stress-runner regression tests for batch reports, replay determinism, turn-limit
+  detection, invalid-state detection and configuration validation.
+- Corrected package and internal changelog version metadata to 0.1.4; the preceding
+  combat interaction hardening release is 0.1.3. Test suite now contains 34 passing tests.
+
+
+## 0.1.3: combat interaction hardening
+
+
+- Fixed cooldown timing: a newly assigned cooldown no longer loses a turn at the
+  actor's very next turn-start. A cooldown of N now keeps the skill unavailable
+  for N complete subsequent actor turns.
+- Implemented explicit stackable-status accumulation with independent durations.
+  Stack count now scales stat modifiers, DoT ticks, healing-over-time, damage
+  modifiers and resistance modifiers; non-stackable reapplication still refreshes
+  duration without increasing potency.
+- Added integration coverage for DoT/shield ordering, resistance before shield
+  absorption, independent status-stack expiry and potency, cooldown timing,
+  conditional enemy AI skill selection, and multi-hit termination on defeat.
+- Added an interpreter-level regression test confirming skill use marks cooldowns
+  as newly applied. Test suite now contains 34 passing tests.
+
 
 ## 0.1.2: combat reliability pass
+
 
 - Damage calculations clamp critical chance to 0–100%, prevent negative defense from
   amplifying damage, validate damage power and reject invalid RNG outputs.
@@ -50,34 +88,37 @@
   boundaries. Test suite now contains 27 passing tests.
 
 
-## 0.1.3: combat interaction hardening
+## 0.1.1: bug fix for probability validation in the skill interpreter
 
-- Fixed cooldown timing: a newly assigned cooldown no longer loses a turn at the
-  actor's very next turn-start. A cooldown of N now keeps the skill unavailable
-  for N complete subsequent actor turns.
-- Implemented explicit stackable-status accumulation with independent durations.
-  Stack count now scales stat modifiers, DoT ticks, healing-over-time, damage
-  modifiers and resistance modifiers; non-stackable reapplication still refreshes
-  duration without increasing potency.
-- Added integration coverage for DoT/shield ordering, resistance before shield
-  absorption, independent status-stack expiry and potency, cooldown timing,
-  conditional enemy AI skill selection, and multi-hit termination on defeat.
-- Added an interpreter-level regression test confirming skill use marks cooldowns
-  as newly applied. Test suite now contains 34 passing tests.
 
-## 0.1.4: deterministic battle stress testing
+- Probabilities must be numeric, finite, and within 0–100. Invalid inputs throw a
+  descriptive `RangeError` without consuming RNG state.
+- Deterministic behavior preserved for valid inputs.
+- Added four tests covering seed normalization, deterministic sequences, boundaries
+  and invalid inputs. Test suite now contains 20 passing tests.
 
-- Added a headless seeded batch simulator with configurable battle count, seed range,
-  per-battle actor-turn limits, controller policy and optional per-battle summaries.
-- Added deterministic replay checks at a configurable interval; replay mismatches retain
-  the failing seed and are reported separately from battle crashes.
-- Added post-battle state validation for actor identity, HP/MP bounds, alive/defeated
-  consistency, status/shield storage, shield values, round counters and RNG state.
-- Added machine-readable balance metrics for outcomes, win rate, rounds, turns, damage,
-  shield absorption, healing, skill usage, basic attacks, deaths, status applications
-  and rejected decisions, plus median and 95th-percentile battle duration.
-- Added a configurable actor-turn safety limit to stop runaway battle loops and report
-  the reproducible seed as a TURN_LIMIT failure.
-- Added `npm run stress -- [battleCount] [startSeed]` for local batch runs.
-- Added stress-runner regression tests for batch reports, replay determinism, turn-limit
-  detection, invalid-state detection and configuration validation.
+
+## 0.1.0: clean start
+
+
+- Created from the B6.4B prototype with all content removed: characters, enemies,
+  encounters, skill data, faction/tactical AI, reference data, reports and old docs.
+- Engine, systems and UI kept as-is, except:
+  - No default roster or encounter. `createBattle` needs `partyFactory`/interactive
+    selection and either `encounter` or `opponentFactory`.
+  - Content loaders (`characters/skills.js`, `roster.js`, `enemies.js`) read from empty registries.
+  - Faction list in `systems/factionAffinities.js` is empty.
+  - Passive default status id `verraToxicResistance` renamed to `affinityResistance`.
+- Removed CLI simulation and experiment tools (they were built around the old roster).
+- Removed character-specific passive handlers (catalyst, tether, reinforcement, fracture,
+  recoil dampeners, resistance-on-heal), the `consumeTetherMarks` effect and its validation,
+  and old status labels. Added `data/placeholderPassive.js` and an empty `ROLE_PRIORITY` table.
+- Terminal I/O moved out of `core/`: `createBattle` takes an injected `ui` (silent headless
+  default, `ui/terminal.js` for readline play). `battleLog` moved to `core/`. The `input`
+  and `promptOutput` options moved to `createTerminalUI`.
+- Content registries now support `register(id, definition)`; factions use `registerFaction()`.
+- Party/roster minimums relaxed: `maxActive` is a cap, rosters and encounter waves need only one combatant.
+- Node engine requirement raised to 18.17 (recursive `readdir` used by the layering test).
+- Fresh tests: engine smoke, determinism, reserve deployment, empty-registry guards,
+  registration, injected UI, layering guard and small parties. Test suite now contains
+  13 passing tests.
