@@ -22,3 +22,11 @@
 - Party/roster minimums relaxed: `maxActive` is a cap, rosters and encounter waves need only one combatant.
 - Node engine requirement raised to 18.17 (recursive `readdir` used by the layering test).
 - New tests: registration, injected UI, layering guard, small parties (13 total).
+
+
+## 0.1.1: bug fix for probability validation in the skill interpreter
+
+- Probabilities must be numeric, finite, and within 0–100
+- Invalid inputs throw a descriptive RangeError without consuming RNG state
+- Deterministic behavior preserved for valid inputs
+- Four new tests covering seed normalization, deterministic sequences, boundaries, and invalid inputs
