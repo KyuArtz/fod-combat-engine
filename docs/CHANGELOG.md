@@ -64,3 +64,20 @@
   conditional enemy AI skill selection, and multi-hit termination on defeat.
 - Added an interpreter-level regression test confirming skill use marks cooldowns
   as newly applied. Test suite now contains 34 passing tests.
+
+## 0.1.4: deterministic battle stress testing
+
+- Added a headless seeded batch simulator with configurable battle count, seed range,
+  per-battle actor-turn limits, controller policy and optional per-battle summaries.
+- Added deterministic replay checks at a configurable interval; replay mismatches retain
+  the failing seed and are reported separately from battle crashes.
+- Added post-battle state validation for actor identity, HP/MP bounds, alive/defeated
+  consistency, status/shield storage, shield values, round counters and RNG state.
+- Added machine-readable balance metrics for outcomes, win rate, rounds, turns, damage,
+  shield absorption, healing, skill usage, basic attacks, deaths, status applications
+  and rejected decisions, plus median and 95th-percentile battle duration.
+- Added a configurable actor-turn safety limit to stop runaway battle loops and report
+  the reproducible seed as a TURN_LIMIT failure.
+- Added `npm run stress -- [battleCount] [startSeed]` for local batch runs.
+- Added stress-runner regression tests for batch reports, replay determinism, turn-limit
+  detection, invalid-state detection and configuration validation.

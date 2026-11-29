@@ -70,6 +70,7 @@ function createBattle({
   // Optional additional effect handlers; registered once alongside the built-in systems handlers.
   effectHandlers = {},
   lifecycleHandlers = {},
+  maxTurns = Infinity,
 } = {}) {
   if (opponentFactory === null) {
     if (!encounters[encounter]) {
@@ -107,6 +108,9 @@ function createBattle({
     }
   }
   if (typeof symmetricEvasion !== "boolean") throw new TypeError("symmetricEvasion must be a boolean.");
+  if (maxTurns !== Infinity && (!Number.isInteger(maxTurns) || maxTurns < 1)) {
+    throw new RangeError("maxTurns must be a positive integer or Infinity.");
+  }
   validateUI(ui);
   const state = createBattleState({ seed });
   if (maxActive !== undefined) state.party.maxActive = maxActive;
@@ -375,6 +379,7 @@ function createBattle({
     takeTurn: turnRunner.runTurn,
     meoTurn: summonTurn, // legacy parameter name, used only when no takeTurn is given
     showStatus: ui.showStatus,
+    maxTurns,
   });
 
   async function run() {

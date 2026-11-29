@@ -49,4 +49,9 @@ if (require.main === module) {
   });
 }
 
-module.exports = { getReadinessScheduler, getOpeningInitiative, main };
+module.exports = {
+  getReadinessScheduler,
+  getOpeningInitiative,
+  main,
+  ...require("./simulator/stressTest"),
+};
