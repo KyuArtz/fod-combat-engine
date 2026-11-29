@@ -1,8 +1,14 @@
 # Changelog
 
+## 0.1.6: separate physical baseline from mastery damage identities
+
+- Removed character-level mastery assignments and the default Kinetic mastery.
+- Basic attacks remain Physical damage and scale from ATK; mastery damage identities
+  are declared by individual skills and use their configured scaling stats.
+- Removed mastery assignment from enemy creation, actor previews, deployment filtering
+  and controller-facing turn views. Per-identity mastery bonuses and resistances remain.
 
 ## 0.1.5: combat balance analytics and build comparison
-
 
 - Added per-character event-stream analytics: damage dealt and received split by
   HP vs. shield absorption, healing, skill usage, KOs, survival rate and average
@@ -29,9 +35,7 @@
   difficulty scoring, AI metrics, cross-build comparison and legacy report
   compatibility.
 
-
 ## 0.1.4: deterministic battle stress testing
-
 
 - Added a headless seeded batch simulator with configurable battle count, seed range,
   per-battle actor-turn limits, controller policy and optional per-battle summaries.
@@ -50,9 +54,7 @@
 - Corrected package and internal changelog version metadata to 0.1.4; the preceding
   combat interaction hardening release is 0.1.3.
 
-
 ## 0.1.3: combat interaction hardening
-
 
 - Fixed cooldown timing: a newly assigned cooldown no longer loses a turn at the
   actor's very next turn-start. A cooldown of N now keeps the skill unavailable
@@ -67,9 +69,7 @@
 - Added an interpreter-level regression test confirming skill use marks cooldowns
   as newly applied.
 
-
 ## 0.1.2: combat reliability pass
-
 
 - Damage calculations clamp critical chance to 0–100%, prevent negative defense from
   amplifying damage, validate damage power and reject invalid RNG outputs.
@@ -87,9 +87,7 @@
 - Added isolated regression coverage for damage, status, cooldown, skill transaction and AI
   boundaries.
 
-
 ## 0.1.1: bug fix for probability validation in the skill interpreter
-
 
 - Probabilities must be numeric, finite, and within 0–100. Invalid inputs throw a
   descriptive `RangeError` without consuming RNG state.
@@ -97,9 +95,7 @@
 - Added four tests covering seed normalization, deterministic sequences, boundaries
   and invalid inputs.
 
-
 ## 0.1.0: clean start
-
 
 - Created from the B6.4B prototype with all content removed: characters, enemies,
   encounters, skill data, faction/tactical AI, reference data, reports and old docs.

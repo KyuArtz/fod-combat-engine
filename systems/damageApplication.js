@@ -1,6 +1,6 @@
 const { absorbDamage } = require("./shields");
 
-// damageType ("Physical" or a mastery type such as "Kinetic") lets adaptive shields
+// damageType ("Physical" or a mastery type such as "Plasma") lets adaptive shields
 // adapt to what they absorb; leave it out for typeless damage.
 function applyDamage(target, amount, say, onIncapacitated = () => {}, damageType = null) {
   if (!Number.isFinite(amount) || amount < 0) {

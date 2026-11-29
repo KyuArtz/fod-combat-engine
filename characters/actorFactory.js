@@ -38,8 +38,11 @@ function makeActor(data) {
     throw new Error("Invalid actor data: missing stats.");
   }
 
+  // Mastery is a skill damage identity, never an actor-wide assignment.
+  const { mastery: _legacyMastery, ...actorData } = data;
+
   return {
-    ...data,
+    ...actorData,
     capabilities: normalizeActorCapabilities(data.capabilities),
     affinityOverrides: validateActorAffinityOverrides(data.affinityOverrides),
     stats: { ...data.stats },

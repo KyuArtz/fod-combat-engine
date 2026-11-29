@@ -8,7 +8,7 @@ function normalize(value) {
 
 function describeActor(actor) {
   const role = (actor.roles?.length ? actor.roles : (actor.role ? [actor.role] : [])).map(formatRoleLabel).join(" / ") || "Unassigned";
-  return `${actor.name} | ${getFactionLabel(actor.faction)} | ${role} | ${actor.mastery || "unassigned"}`;
+  return `${actor.name} | ${getFactionLabel(actor.faction)} | ${role}`;
 }
 
 function matchesFilter(actor, filter) {
@@ -18,12 +18,11 @@ function matchesFilter(actor, filter) {
   if (filter.field === "faction") {
     return normalize(actor.faction).includes(expected) || normalize(getFactionLabel(actor.faction)).includes(expected);
   }
-  if (filter.field === "mastery") return normalize(actor.mastery).includes(expected);
   if (filter.field === "role") return [actor.role, ...(actor.roles || [])].some((role) => normalize(role).includes(expected));
   if (filter.field === "search") {
     // Deliberately search public-facing profile data only; do not expose or index
     // internal actor IDs such as the hidden operative's roster key.
-    return [actor.name, getFactionLabel(actor.faction), actor.role, ...(actor.roles || []), actor.mastery]
+    return [actor.name, getFactionLabel(actor.faction), actor.role, ...(actor.roles || [])]
       .some((value) => normalize(value).includes(expected));
   }
   return true;
@@ -104,9 +103,9 @@ function createDeploymentSelector({ ask, output }) {
     filtered.forEach((actor, index) => {
       const selected = selectedIds.has(actor.id) ? "[SELECTED]" : "";
       const role = (actor.roles?.length ? actor.roles : (actor.role ? [actor.role] : [])).map(formatRoleLabel).join(" / ") || "Unassigned";
-      output.log(`${index + 1}. ${selected} ${actor.name} — ${getFactionLabel(actor.faction)} | ${role} | ${actor.mastery}`);
+      output.log(`${index + 1}. ${selected} ${actor.name} — ${getFactionLabel(actor.faction)} | ${role}`);
     });
-    output.log("\nCommands: number = select/deselect | info N = details | filter faction|mastery|role VALUE | search TEXT | all | selected | done | help");
+    output.log("\nCommands: number = select/deselect | info N = details | filter faction|role VALUE | search TEXT | all | selected | done | help");
     return filtered;
   }
 
@@ -114,7 +113,7 @@ function createDeploymentSelector({ ask, output }) {
     const preview = getCharacterPreview(actor);
     output.log(`\n=== OPERATIVE PROFILE: ${preview.name.toUpperCase()} ===============================================`);
     output.log(`Faction: ${preview.factionLabel}`);
-    output.log(`Role: ${preview.role} | Mastery: ${preview.mastery}`);
+    output.log(`Role: ${preview.role}`);
     output.log(renderStats(preview.stats));
     if (preview.passive) {
       output.log(`\nPASSIVE — ${preview.passive.name}`);
@@ -190,8 +189,8 @@ function createDeploymentSelector({ ask, output }) {
       if (answer.startsWith("filter ")) {
         const [, field, ...valueParts] = answer.split(/\s+/);
         const value = valueParts.join(" ").trim();
-        if (!["faction", "mastery", "role"].includes(field) || !value) {
-          output.log("Use: filter faction|mastery|role VALUE");
+        if (!["faction", "role"].includes(field) || !value) {
+          output.log("Use: filter faction|role VALUE");
           continue;
         }
         filter = { field, value };

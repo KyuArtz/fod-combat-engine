@@ -3,12 +3,11 @@ const { makeActor } = require("./actorFactory");
 const enemyDefinitions = require("../data/enemies");
 const encounters = require("../data/encounters");
 
-function createEnemy(name, stats, mastery = "Kinetic", skillSet = null) {
+function createEnemy(name, stats, skillSet = null) {
   return makeActor({
     id: name.toLowerCase().replaceAll(" ", "-"),
     name,
     side: "enemy",
-    mastery,
     ...(skillSet ? { skillSet } : {}),
     aiPolicy: "basicOnly",
     stats: {
@@ -26,7 +25,6 @@ function createEnemyFromDefinition(definition, { stats: statOverrides = {}, acto
     name: definition.name,
     side: "enemy",
     ...(definition.capabilities ? { capabilities: [...definition.capabilities] } : {}),
-    mastery: definition.mastery || "Kinetic",
     ...(definition.skillSet ? { skillSet: definition.skillSet } : {}),
     ...(definition.passive ? { passive: structuredClone(definition.passive) } : {}),
     ...(definition.targetSelection ? { targetSelection: definition.targetSelection } : {}),

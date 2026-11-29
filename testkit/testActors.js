@@ -12,7 +12,6 @@ function createTestParty({ side = "ally", count = 3, prefix = side, stats = {} }
     id: `${prefix}-${index + 1}`,
     name: `${prefix[0].toUpperCase()}${prefix.slice(1)} ${index + 1}`,
     side,
-    mastery: "Kinetic",
     stats: {
       ...BASE_STATS,
       SPD: BASE_STATS.SPD + index, // distinct speeds keep turn order unambiguous

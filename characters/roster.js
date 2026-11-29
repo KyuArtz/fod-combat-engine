@@ -45,7 +45,6 @@ function getCharacterPreview(actor) {
     factionLabel: getFactionLabel(actor.faction),
     role: (actor.roles?.length ? actor.roles : (actor.role ? [actor.role] : [])).map(formatRoleLabel).join(" / ") || "Unassigned",
     roles: (actor.roles || (actor.role ? [actor.role] : [])).map(formatRoleLabel),
-    mastery: actor.mastery || "Unassigned",
     stats: {
       HP: actor.stats.HP,
       MP: actor.stats.MP,
