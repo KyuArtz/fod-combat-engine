@@ -1,8 +1,8 @@
 {
   "name": "fod-combat-engine",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
-  "description": "Clean Node.js turn-based combat engine and deterministic battle simulator (no content yet)",
+  "description": "Clean Node.js turn-based combat engine with deterministic stress testing and balance analytics",
   "main": "index.js",
   "type": "commonjs",
   "engines": {
@@ -11,6 +11,7 @@
   "scripts": {
     "start": "node index.js",
     "test": "node --test",
-    "stress": "node simulator/cli.js"
+    "stress": "node simulator/cli.js",
+    "compare": "node simulator/compare.js"
   }
 }

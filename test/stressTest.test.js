@@ -12,7 +12,7 @@ test("stress runner completes seeded battles and returns balance metrics", async
     battles: 8, startSeed: 100, verifyEvery: 2,
     partyFactory, opponentFactory, maxActive: 2,
   });
-  assert.equal(report.version, "0.1.4");
+  assert.equal(report.version, "0.1.5");
   assert.equal(report.summary.requested, 8);
   assert.equal(report.summary.completed, 8);
   assert.equal(report.summary.failed, 0);
@@ -20,6 +20,10 @@ test("stress runner completes seeded battles and returns balance metrics", async
   assert.equal(report.summary.determinismFailures, 0);
   assert.ok(report.combatMetrics.turns > 0);
   assert.ok(report.summary.averageRounds > 0);
+  assert.equal(report.analytics.battles, 8);
+  assert.ok(Array.isArray(report.analytics.perCharacter));
+  assert.ok(report.analytics.encounter.difficulties);
+  assert.ok(report.analytics.ai.validDecisionRate >= 0 && report.analytics.ai.validDecisionRate <= 1);
 });
 
 test("stress runner detects and reports a battle turn-limit failure with its seed", async () => {
@@ -59,4 +63,14 @@ test("event validator detects sequence gaps and mismatched battle results", () =
   const issues = validateBattleEvents(events, "VICTORY");
   assert.ok(issues.some((issue) => issue.includes("discontinuous")));
   assert.ok(issues.some((issue) => issue.includes("does not match")));
+});
+
+test("detailed battle summaries include opt-in per-battle analytics", async () => {
+  const report = await runStressTest({
+    battles: 1, startSeed: 321, verifyEvery: 0, partyFactory, opponentFactory,
+    maxActive: 2, includeBattleSummaries: true,
+  });
+  assert.equal(report.battleSummaries.length, 1);
+  assert.ok(Array.isArray(report.battleSummaries[0].analytics.actors));
+  assert.ok(Array.isArray(report.battleSummaries[0].analytics.skills));
 });

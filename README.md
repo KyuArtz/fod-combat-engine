@@ -2,8 +2,9 @@
 
 A dependency-free Node.js turn-based combat engine and deterministic battle
 simulator. This is a clean baseline: the engine, systems and UI are in place,
-but there are **no characters, enemies, encounters, skills, reports or legacy
-docs yet**. Everything content-related is an empty registry waiting to be filled.
+but there are **no playable characters, enemy kits, encounters or skill kits yet**.
+The simulator can generate diagnostic reports using generic test parties while
+game-specific content is being built.
 
 ## Requirements
 
@@ -88,12 +89,12 @@ A custom `ui` (GUI, test double) only needs the methods listed in `core/headless
 `testkit/headless.js` wraps all of this for silent, scripted battles.
 
 
-## Deterministic stress testing (0.1.4)
+## Deterministic stress testing and balance analytics (0.1.5)
 
 Run a seeded batch using the generic test parties:
 
 ```bash
-npm run stress -- 1000 1
+npm run --silent stress -- 1000 1
 ```
 
 The arguments are `[battleCount] [startSeed]`. The default run performs 1,000
@@ -106,3 +107,37 @@ For a custom game roster, import `runStressTest` from `simulator/stressTest.js`
 and supply fresh `partyFactory` and `opponentFactory` functions. Factories must
 create new actor instances for every battle. Set `includeBattleSummaries: true`
 to retain per-battle metrics, or `verifyEvery: 0` to disable replay checks.
+
+
+## Combat balance analytics (0.1.5)
+
+Stress-test reports now include aggregate analytics in addition to the original
+crash, state-validation and determinism checks:
+
+- Per-character damage, HP damage, shield damage, healing, skill usage, KOs,
+  survival rate and average remaining HP.
+- Per-skill uses, damage per use, healing/shield utility, status applications
+  and KOs. Skill damage is attributed from the action event through the end of
+  that actor's turn, because `SkillUsed` is emitted after skill effects resolve.
+- Encounter win/loss outcomes, average duration, party KOs, survival, remaining
+  HP and a transparent heuristic difficulty score. The score is a comparison aid,
+  not a calibrated measure of player-perceived difficulty.
+- Enemy AI decision acceptance/rejection, target switching and low-HP finish
+  opportunity conversion. These are diagnostic heuristics, not proof of optimal play.
+
+Save reports and compare builds:
+
+```bash
+npm run --silent stress -- 1000 1 > baseline.json
+# Change the roster, AI, balance or engine and run the same seed range:
+npm run --silent stress -- 1000 1 > candidate.json
+npm run --silent compare -- baseline.json candidate.json
+```
+
+`compareStressReports(baseline, candidate)` is also exported from `index.js`.
+It compares summary outcomes, per-character damage/survival and per-skill
+effectiveness, and flags differing seed ranges, turn limits, active-party sizes
+or controller policies. Legacy 0.1.4 reports can be compared on summary metrics;
+they do not contain the newer per-character/per-skill analytics. For a fair
+balance comparison, keep encounter factories, seed ranges, party sizes and
+controller policies identical.

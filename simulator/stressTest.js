@@ -1,5 +1,6 @@
 const { playHeadless } = require("../testkit/headless");
 const { createTestParty } = require("../testkit/testActors");
+const { analyzeBattle, createAnalyticsAccumulator, addBattleAnalytics, finalizeAnalytics } = require("./balanceAnalytics");
 
 function finite(value) {
   return typeof value === "number" && Number.isFinite(value);
@@ -141,6 +142,7 @@ async function runStressTest({
   const outcomes = { VICTORY: 0, DEFEAT: 0, DRAW: 0, OTHER: 0 };
   const failures = [];
   const battleSummaries = [];
+  const analyticsAccumulator = createAnalyticsAccumulator();
   const totals = { rounds: 0, turns: 0, damageEvents: 0, hpDamage: 0, shieldAbsorbed: 0, healing: 0, skillsUsed: 0, basicAttacks: 0, deaths: 0, statusApplications: 0, rejectedDecisions: 0 };
   const roundSamples = [];
   const damageBySide = {};
@@ -158,6 +160,8 @@ async function runStressTest({
       const issues = [...validateBattleState(battle.state), ...validateBattleEvents(battle.events, battle.result)];
       if (issues.length) throw Object.assign(new Error(issues.join(" ")), { code: "INVALID_BATTLE_STATE", issues });
       const summary = summarizeBattle(battle);
+      const battleAnalytics = analyzeBattle(battle);
+      addBattleAnalytics(analyticsAccumulator, battleAnalytics);
       if (summary.result === "VICTORY" || summary.result === "DEFEAT" || summary.result === "DRAW") outcomes[summary.result]++;
       else outcomes.OTHER++;
       totals.rounds += summary.rounds;
@@ -165,7 +169,7 @@ async function runStressTest({
       roundSamples.push(summary.rounds);
       for (const [side, amount] of Object.entries(summary.damageBySide)) damageBySide[side] = (damageBySide[side] || 0) + amount;
       for (const [skillKey, uses] of Object.entries(summary.skillUsage)) skillUsage[skillKey] = (skillUsage[skillKey] || 0) + uses;
-      if (includeBattleSummaries) battleSummaries.push(summary);
+      if (includeBattleSummaries) battleSummaries.push({ ...summary, analytics: battleAnalytics });
 
       if (verifyEvery > 0 && index % verifyEvery === 0) {
         determinismChecks++;
@@ -200,7 +204,7 @@ async function runStressTest({
   const sortedRounds = [...roundSamples].sort((a, b) => a - b);
   const percentile = (p) => sortedRounds.length ? sortedRounds[Math.min(sortedRounds.length - 1, Math.ceil(sortedRounds.length * p) - 1)] : 0;
   return {
-    version: "0.1.4",
+    version: "0.1.5",
     config: { battles, startSeed, endSeed: startSeed + battles - 1, maxTurnsPerBattle, verifyEvery, maxActive, policy },
     summary: {
       requested: battles, completed, failed: battles - completed,
@@ -210,6 +214,7 @@ async function runStressTest({
       elapsedMs: Date.now() - startedAt,
     },
     combatMetrics: Object.fromEntries(Object.entries(totals).map(([key, value]) => [key, Number(average(value).toFixed(3))])),
+    analytics: finalizeAnalytics(analyticsAccumulator),
     breakdowns: { damageBySourceSide: damageBySide, skillUsage },
     failures,
     ...(includeBattleSummaries ? { battleSummaries } : {}),
