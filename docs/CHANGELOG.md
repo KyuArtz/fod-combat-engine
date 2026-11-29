@@ -27,7 +27,7 @@
   require both sides to be 0.1.5 or newer.
 - Added regression coverage for event attribution, streaming aggregation,
   difficulty scoring, AI metrics, cross-build comparison and legacy report
-  compatibility. Test suite now contains NN passing tests.
+  compatibility.
 
 
 ## 0.1.4: deterministic battle stress testing
@@ -88,7 +88,7 @@
   boundaries. Test suite now contains 27 passing tests.
 
 
-## 0.1.1: probability validation in the skill interpreter
+## 0.1.1: bug fix for probability validation in the skill interpreter
 
 
 - Probabilities must be numeric, finite, and within 0–100. Invalid inputs throw a
