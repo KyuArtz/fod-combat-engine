@@ -2,6 +2,30 @@ function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
 }
 
+function nonNegativeFinite(value, label) {
+  if (!Number.isFinite(value) || value < 0) {
+    throw new RangeError(`${label} must be a finite, non-negative number.`);
+  }
+  return value;
+}
+
+function defensiveMultiplier(value, label) {
+  const defense = Number.isFinite(value) ? Math.max(0, value) : 0;
+  return 100 / (100 + defense);
+}
+
+function rollCritical(attacker, target, effectiveStat, random, canCrit, bonus = 0) {
+  if (!canCrit) return false;
+  const rawChance = effectiveStat(attacker, "CritRate") + bonus +
+    (target.statuses?.tacticalMark ? (attacker.statuses?.fullSpectrumCrit?.critVsMarked || 0) : 0);
+  const chance = clamp(Number.isFinite(rawChance) ? rawChance : 0, 0, 100);
+  const roll = random();
+  if (!Number.isFinite(roll) || roll < 0 || roll >= 1) {
+    throw new RangeError("random() must return a finite number in [0, 1).");
+  }
+  return Boolean(canCrit && roll * 100 < chance);
+}
+
 function priorityPercentMultiplier(statuses, field, attackerFaction = null, passiveValue = 0) {
   const values = Object.values(statuses || {})
     .filter((status) => !status.damageTakenFaction || status.damageTakenFaction === attackerFaction)
@@ -43,7 +67,8 @@ function conditionalDamageDealtMultiplier(attacker, target, damageType) {
 
 function mitigateReflectedDamage(target, amount, damageType, effectiveStat, attacker = null) {
   const defenseStat = damageType === "Physical" ? "DEF" : "RES";
-  let damage = amount * 100 / (100 + effectiveStat(target, defenseStat));
+  nonNegativeFinite(amount, "Reflected damage");
+  let damage = amount * defensiveMultiplier(effectiveStat(target, defenseStat), defenseStat);
   if (damageType !== "Physical") {
     damage *= 1 - clamp(target.stats.masteryResistance?.[damageType] || 0, 0, 100) / 100;
   }
@@ -81,11 +106,11 @@ function calculatePhysicalDamage(
   canCrit = true,
   random = Math.random,
 ) {
-  let raw = effectiveStat(attacker, "ATK") * power * damageDealtMultiplier(attacker) * conditionalDamageDealtMultiplier(attacker, target, "Physical");
-  const crit =
-    canCrit && random() * 100 < (effectiveStat(attacker, "CritRate") + (target.statuses?.tacticalMark ? (attacker.statuses?.fullSpectrumCrit?.critVsMarked || 0) : 0));
+  nonNegativeFinite(power, "Physical power");
+  let raw = Math.max(0, effectiveStat(attacker, "ATK")) * power * damageDealtMultiplier(attacker) * conditionalDamageDealtMultiplier(attacker, target, "Physical");
+  const crit = rollCritical(attacker, target, effectiveStat, random, canCrit);
   if (crit) raw *= 1.5;
-  raw *= 100 / (100 + effectiveStat(target, "DEF"));
+  raw *= defensiveMultiplier(effectiveStat(target, "DEF"), "DEF");
   raw *= resistanceMultiplier(target, "Physical");
   raw *= markMultiplier(target, attacker);
   return { damage: Math.max(1, Math.floor(raw)), crit };
@@ -102,16 +127,17 @@ function calculateMasteryDamage(
   scalingStat = "MPow",
   critRateBonus = 0,
 ) {
+  nonNegativeFinite(power, "Mastery power");
+  if (typeof type !== "string" || !type) throw new TypeError("Mastery damage type must be a non-empty string.");
   let raw =
-    effectiveStat(attacker, scalingStat) *
+    Math.max(0, effectiveStat(attacker, scalingStat)) *
     power *
     damageDealtMultiplier(attacker) *
     conditionalDamageDealtMultiplier(attacker, target, type) *
     (1 + (attacker.stats.masteryBonus?.[type] || 0) / 100);
-  const crit =
-    canCrit && random() * 100 < (effectiveStat(attacker, "CritRate") + critRateBonus + (target.statuses?.tacticalMark ? (attacker.statuses?.fullSpectrumCrit?.critVsMarked || 0) : 0));
+  const crit = rollCritical(attacker, target, effectiveStat, random, canCrit, critRateBonus);
   if (crit) raw *= 1.5;
-  raw *= 100 / (100 + effectiveStat(target, "RES"));
+  raw *= defensiveMultiplier(effectiveStat(target, "RES"), "RES");
   raw *=
     1 -
     clamp(target.stats.masteryResistance?.[type] || 0, 0, 100) / 100;

@@ -30,3 +30,21 @@
 - Invalid inputs throw a descriptive RangeError without consuming RNG state
 - Deterministic behavior preserved for valid inputs
 - Four new tests covering seed normalization, deterministic sequences, boundaries, and invalid inputs
+
+## 0.1.2: combat reliability pass
+
+- Damage calculations clamp critical chance to 0–100%, prevent negative defense from
+  amplifying damage, validate damage power and reject invalid RNG outputs.
+- Damage and healing application reject negative and non-finite amounts.
+- Status application validates IDs, payloads, durations, stackability and DoT values;
+  defeated actors no longer receive new statuses.
+- Cooldown helpers validate skill keys and costs, handle malformed cooldown state safely,
+  and ignore non-finite MP discounts.
+- Skill execution validates living targets and correct target sides before payment.
+  If a skill handler throws, in-memory combatant state, RNG state, spawned actors and
+  battle timers are restored before the error is rethrown. Already-emitted UI messages
+  and external event-listener side effects cannot be rolled back.
+- Enemy targeting handles missing/invalid HP and stat values safely; AI policy validation
+  rejects malformed HP thresholds, condition keys and action definitions.
+- Added isolated regression coverage for damage, status, cooldown, skill transaction and AI
+  boundaries. Test suite now contains 27 passing tests.
