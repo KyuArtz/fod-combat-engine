@@ -25,7 +25,10 @@ function createRuntime(context) {
     if (!actor?.alive) return false;
     // DOT resolves before all healing-over-time and battle-timer recovery.
     for (const status of Object.values(actor.statuses || {})) {
-      if (status.hotPercentMaxHP) heal(actor, pct(actor.stats.HP, status.hotPercentMaxHP));
+      if (status.hotPercentMaxHP) {
+        const stacks = status.stackable && Number.isInteger(status.stacks) && status.stacks > 0 ? status.stacks : 1;
+        heal(actor, pct(actor.stats.HP, status.hotPercentMaxHP * stacks));
+      }
     }
     processBattleTimerTurnStart(actor, state, { heal });
     passiveRegistry.dispatch(actor, "turnStart");

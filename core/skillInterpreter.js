@@ -50,6 +50,10 @@ function createSkillInterpreter(context) {
       pay(actor, skill.cost);
       actor.cooldowns ||= {};
       actor.cooldowns[skill.key] = skill.cooldown;
+      if (skill.cooldown > 0) {
+        actor.cooldownFresh ||= {};
+        actor.cooldownFresh[skill.key] = true;
+      }
       const run = { data, skill, actor, target, mode, results: {}, after: [] };
       const messageValues = { actor: actor.name, target: target && target.name };
       if (variant.announce) say(formatMessage(variant.announce, messageValues));

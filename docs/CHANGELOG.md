@@ -48,3 +48,19 @@
   rejects malformed HP thresholds, condition keys and action definitions.
 - Added isolated regression coverage for damage, status, cooldown, skill transaction and AI
   boundaries. Test suite now contains 27 passing tests.
+
+
+## 0.1.3: combat interaction hardening
+
+- Fixed cooldown timing: a newly assigned cooldown no longer loses a turn at the
+  actor's very next turn-start. A cooldown of N now keeps the skill unavailable
+  for N complete subsequent actor turns.
+- Implemented explicit stackable-status accumulation with independent durations.
+  Stack count now scales stat modifiers, DoT ticks, healing-over-time, damage
+  modifiers and resistance modifiers; non-stackable reapplication still refreshes
+  duration without increasing potency.
+- Added integration coverage for DoT/shield ordering, resistance before shield
+  absorption, independent status-stack expiry and potency, cooldown timing,
+  conditional enemy AI skill selection, and multi-hit termination on defeat.
+- Added an interpreter-level regression test confirming skill use marks cooldowns
+  as newly applied. Test suite now contains 34 passing tests.

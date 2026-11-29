@@ -29,7 +29,7 @@ function rollCritical(attacker, target, effectiveStat, random, canCrit, bonus = 
 function priorityPercentMultiplier(statuses, field, attackerFaction = null, passiveValue = 0) {
   const values = Object.values(statuses || {})
     .filter((status) => !status.damageTakenFaction || status.damageTakenFaction === attackerFaction)
-    .map((status) => status[field])
+    .map((status) => status[field] * (status.stackable && Number.isInteger(status.stacks) && status.stacks > 0 ? status.stacks : 1))
     .filter(Number.isFinite);
   if (Number.isFinite(passiveValue) && passiveValue !== 0) values.push(passiveValue);
   const positive = values.filter((value) => value > 0);
@@ -90,7 +90,7 @@ function resistanceMultiplier(target, damageType) {
       }
       return true;
     })
-    .map((status) => status.resistancePercent);
+    .map((status) => status.resistancePercent * (status.stackable && Number.isInteger(status.stacks) && status.stacks > 0 ? status.stacks : 1));
   if (adaptive?.damageType === damageType && Number.isFinite(adaptive.amount)) {
     resistances.push(adaptive.amount);
   }

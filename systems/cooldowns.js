@@ -45,7 +45,15 @@ function ready(actor, skill, cost) {
 
 function tickCooldowns(actor) {
   if (!actor || !actor.cooldowns || typeof actor.cooldowns !== "object") return;
+  actor.cooldownFresh ||= {};
   for (const key of Object.keys(actor.cooldowns)) {
+    // A cooldown is assigned during the actor's action. The next turn-start
+    // must not immediately consume one of its turns; its first decrement is
+    // on the following turn-start, after the actor has sat out one full turn.
+    if (actor.cooldownFresh[key]) {
+      delete actor.cooldownFresh[key];
+      continue;
+    }
     const cooldown = actor.cooldowns[key];
     actor.cooldowns[key] = Number.isFinite(cooldown) && cooldown > 0
       ? Math.max(0, cooldown - 1)

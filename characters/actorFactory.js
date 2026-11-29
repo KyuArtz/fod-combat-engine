@@ -50,6 +50,7 @@ function makeActor(data) {
     statuses: {},
     passiveTimers: {},
     cooldowns: {},
+    cooldownFresh: {},
     summon: data.summon || false,
     summonTurns: data.summonTurns || 0,
     discount: false,

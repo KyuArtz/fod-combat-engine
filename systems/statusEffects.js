@@ -66,27 +66,42 @@ function addStatus(target, key, data) {
   }
   const existing = target.statuses[key];
   let next = { ...data };
-  if (existing && !data.stackable) {
-    // Global stacking rule: reapplying one effect refreshes its duration but
-    // cannot silently change its strength. Explicitly stackable effects opt in.
-    const strengthFields = [
-      "amount", "stat", "damageTakenPercent", "damageDealtPercent", "damageReflectionPercent",
-      "evasionPenalty", "hotPercentMaxHP", "nextAttackDamagePercent", "nextSkillDamagePercent",
-      "nextSkillPowerAdd", "shieldPercent", "resistancePercent",
-    ];
+  const strengthFields = [
+    "amount", "stat", "damageTakenPercent", "damageDealtPercent", "damageReflectionPercent",
+    "evasionPenalty", "hotPercentMaxHP", "nextAttackDamagePercent", "nextSkillDamagePercent",
+    "nextSkillPowerAdd", "shieldPercent", "resistancePercent",
+  ];
+  if (existing) {
+    // Ordinary statuses refresh duration without silently changing potency.
+    // Stackable statuses retain one potency and track each stack's lifetime.
     for (const field of strengthFields) {
       if (existing[field] !== undefined && next[field] !== undefined) next[field] = existing[field];
     }
     // Reapplying the same DoT refreshes duration, but the stronger tick wins.
     // Keep attribution tied to the actor whose stronger DoT is still active.
-    if (Number.isFinite(existing.dotDamage) && Number.isFinite(next.dotDamage)) {
-      if (existing.dotDamage >= next.dotDamage) {
-        for (const field of ["dotDamage", "damageType", "sourceId", "sourceSide", "turnStart"]) {
-          if (existing[field] !== undefined) next[field] = existing[field];
-        }
+    if (Number.isFinite(existing.dotDamage) && Number.isFinite(next.dotDamage) && existing.dotDamage >= next.dotDamage) {
+      for (const field of ["dotDamage", "damageType", "sourceId", "sourceSide", "turnStart"]) {
+        if (existing[field] !== undefined) next[field] = existing[field];
       }
     }
-    if (existing.stackable) next.stackable = true;
+  }
+  if (data.stackable || existing?.stackable) {
+    next.stackable = true;
+    const previousDurations = Array.isArray(existing?.stackDurations)
+      ? existing.stackDurations
+      : (Number.isInteger(existing?.turns) && existing.turns > 0 ? [existing.turns] : []);
+    const incomingDurations = Array.isArray(data.stackDurations)
+      ? data.stackDurations
+      : (Number.isInteger(data.turns) && data.turns > 0 ? [data.turns] : []);
+    if (incomingDurations.some((duration) => !Number.isInteger(duration) || duration < 1)) {
+      throw new RangeError("Stack durations must contain positive integers.");
+    }
+    const stackDurations = [...previousDurations, ...incomingDurations];
+    if (stackDurations.length) {
+      next.stackDurations = stackDurations;
+      next.stacks = stackDurations.length;
+      next.turns = Math.max(...stackDurations);
+    }
   }
   target.statuses[key] = {
     ...(existing || {}),
@@ -114,11 +129,12 @@ function effectiveStat(state, actor, stat) {
   };
 
   for (const effect of Object.values(actor.statuses || {})) {
-    if (effect.stat === stat) addModifier(effect.amount);
+    const stackCount = effect.stackable && Number.isInteger(effect.stacks) && effect.stacks > 0 ? effect.stacks : 1;
+    if (effect.stat === stat) addModifier(effect.amount * stackCount);
     // Evasion penalties are point reductions and share the same priority rule
     // as explicit Evasion buffs/debuffs.
     if (stat === "Evasion" && Number.isFinite(effect.evasionPenalty)) {
-      addModifier(-Math.abs(effect.evasionPenalty));
+      addModifier(-Math.abs(effect.evasionPenalty) * stackCount);
     }
   }
 
@@ -145,7 +161,9 @@ function processTurnStartStatuses(actor, { applyDamage, say, state }) {
   for (const status of Object.values(actor.statuses || {})) {
     const tick = status.turnStart;
     if (!tick || typeof tick !== "object") continue;
-    const amount = status[tick.damageField];
+    const baseAmount = status[tick.damageField];
+    const stacks = status.stackable && Number.isInteger(status.stacks) && status.stacks > 0 ? status.stacks : 1;
+    const amount = baseAmount * stacks;
     const damageType = status[tick.damageTypeField];
     if (!Number.isFinite(amount) || amount <= 0 || typeof damageType !== "string") continue;
     const sourceActors = [
