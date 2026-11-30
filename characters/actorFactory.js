@@ -33,9 +33,18 @@ function normalizeActorCapabilities(capabilities) {
 }
 
 
-function makeActor(data) {
+function makeActor(data, { statSet } = {}) {
   if (!data || !data.stats) {
     throw new Error("Invalid actor data: missing stats.");
+  }
+
+  if (statSet !== undefined) {
+    if (!Array.isArray(statSet)) throw new TypeError("statSet must be an array of stat names.");
+    for (const key of statSet) {
+      if (!Number.isFinite(data.stats[key]) || data.stats[key] < 0) {
+        throw new TypeError(`Actor "${data.id || data.name || "unknown"}" needs a finite, non-negative ${key} stat.`);
+      }
+    }
   }
 
   // Mastery is a skill damage identity, never an actor-wide assignment.

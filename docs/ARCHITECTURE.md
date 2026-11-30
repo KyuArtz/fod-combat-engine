@@ -4,9 +4,12 @@ Short map of the engine as it stands in this clean baseline.
 
 ## Layers
 
-- **`core/battle.js`** wires everything together: state, event bus, skills, controllers,
-  turn engine, formation, and encounter/wave flow. `createBattle(options)` returns
-  `{ run, close, state, events, dealDamage }`.
+- **`core/battle.js`** is the composition root for state, event bus, skills, controllers,
+  turn engine and formation. Party selection is in `core/battlePartySetup.js`; encounter/wave
+  lifecycle is in `core/battleEncounterFlow.js`; damage handling is in
+  `core/battleDamage.js`; content adapters are resolved by `core/battleContent.js`;
+  side/stat configuration is normalized by `core/battleConfig.js`.
+  `createBattle(options)` returns `{ run, close, state, events, dealDamage }`.
 - **`core/turnEngine.js` / `core/turnRunner.js`** run rounds and individual turns. The
   runner asks a *controller* for a decision each turn.
 - **Controllers** (`player`, `enemy`, `summon`) are functions or `{ chooseAction(view) }`
@@ -56,10 +59,34 @@ factions use `registerFaction()`.
   timed passives, flag set/clear, and apply/consume statuses on damage, evade or skill use.
 - **Roles:** `ROLE_PRIORITY` in `ai/targeting.js` is empty until you define roles.
 
+## Configurable battle composition
+
+`createBattle()` accepts optional `content`, `sides` and `statSet` configuration:
+
+- `content` overrides the default loaders (`encounters`, `validateEncounterData`,
+  `createEncounterWaveEnemies`, `createEncounterReinforcements`, `createPlayableRoster`,
+  `playableFactions`, `createSkills` and `enemyPolicies`). Omitted entries retain their
+  default implementation, so applications can replace only the loaders they own.
+- `sides` is an array of `{ id, allegiance, label }` descriptors. Any number of named
+  sides can be defined and actors may carry a `sideId` (summons inherit their owner's named
+  side); each named side maps to the existing `ally` or `enemy` allegiance. `actor.side` remains `ally`/`enemy` for compatibility, while
+  `sideId` preserves the specific named side. The current combat rules still resolve
+  hostility and victory across those two allegiances; this is not free-for-all combat.
+- `statSet` is an array of stat names required on every actor. It must retain the engine's
+  core `HP`, `MP`, `ATK`, `MPow`, `DEF`, `RES` and `SPD` stats, and may add custom numeric
+  stats for skills, passives or application-specific systems. The default also validates
+  `CritRate` and `Evasion`.
+
+`partyFactory` and `opponentFactory` receive `{ side, sideId, statSet }`. Existing factories
+that accept only `{ side }` remain compatible because the added arguments are optional.
+
 ## Known limits
 
-- `core/battle.js` is still one large wiring function and imports the content loaders in `characters/`.
-- Two sides only (`ally`, `enemy`); fixed stat set; `maxActive` capped at 1-5.
+- Named sides currently map to two hostility allegiances (`ally` and `enemy`); independent
+  three-way/free-for-all targeting and victory rules are not implemented.
+- The engine's core combat calculations still require its canonical HP/MP/ATK/MPow/DEF/RES/SPD
+  stats; `statSet` extends the required data rather than replacing those semantics.
+- `maxActive` remains capped at 1-5.
 - Portability: the engine is plain CommonJS for Node 18.17+. Remaining Node-specific pieces are
   `node:crypto` in `core/rng.js` and `structuredClone`; everything terminal-related is in `ui/`.
 

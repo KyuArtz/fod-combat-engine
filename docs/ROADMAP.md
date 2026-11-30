@@ -7,5 +7,7 @@
 - [ ] Decide whether to keep `tacticalMark` and `retaliation` mechanics
 - [ ] Rebuild a headless simulator CLI around the new roster
 - [ ] Fill in `ROLE_PRIORITY` in `ai/targeting.js` once roles exist
-- [ ] Split `core/battle.js` into smaller modules and inject the content loaders
-- [ ] Make sides and the stat set configurable if more than ally/enemy is needed
+- [x] Split `core/battle.js` orchestration into focused modules and inject the content loaders
+- [x] Make named sides and the stat set configurable while preserving ally/enemy compatibility
+- [ ] Add independent multi-side hostility, targeting and victory rules (free-for-all), if needed
+- [ ] Support replacing the canonical HP/MP/ATK/MPow/DEF/RES/SPD stat semantics, if needed

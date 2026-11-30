@@ -97,6 +97,37 @@ battle.close();
 A custom `ui` (GUI, test double) only needs the methods listed in `core/headlessUI.js`.
 `testkit/headless.js` wraps all of this for silent, scripted battles.
 
+### Injectable content, named sides and stat sets
+
+`createBattle()` keeps the built-in content loaders by default, but individual loaders can
+be replaced through `content`. The available keys are `encounters`, `validateEncounterData`,
+`createEncounterWaveEnemies`, `createEncounterReinforcements`, `createPlayableRoster`,
+`playableFactions`, `createSkills` and `enemyPolicies`.
+
+Named sides and application-specific numeric stats can be declared without changing the
+existing actor contract:
+
+```js
+const battle = createBattle({
+  // Multiple named sides can share an ally/enemy hostility allegiance.
+  sides: [
+    { id: "coalition", allegiance: "ally", label: "Coalition" },
+    { id: "raiders", allegiance: "enemy", label: "Raiders" },
+    { id: "sentinels", allegiance: "enemy", label: "Sentinels" },
+  ],
+  // Core stats remain required; FOCUS becomes an additional required stat.
+  statSet: ["HP", "MP", "ATK", "MPow", "DEF", "RES", "SPD", "CritRate", "Evasion", "FOCUS"],
+  partyFactory: ({ side, sideId, statSet }) => createParty({ side, sideId, statSet }),
+  opponentFactory: ({ side, sideId, statSet }) => createOpponents({ side, sideId, statSet }),
+});
+```
+
+Actors retain `side: "ally"` or `side: "enemy"` for compatibility and may additionally
+carry `sideId` to identify their named side; summons inherit their owner's named side. The current targeting and victory rules still
+operate across the two hostility allegiances; independent free-for-all combat is not yet
+implemented. Custom stat sets extend the required numeric stats but cannot replace the
+engine's core HP/MP/ATK/MPow/DEF/RES/SPD semantics.
+
 
 ## Deterministic stress testing and balance analytics (0.1.5)
 

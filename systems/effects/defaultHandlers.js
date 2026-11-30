@@ -31,7 +31,7 @@ function createDefaultEffectHandlers(context) {
   const sideActors = (side) => alive(state, side);
   const {
     addShield, addStatus, alive, applyDamage, calculateMastery, effectiveStat, heal, hitMastery,
-    hitPhysical, makeActor, state, events, lifecycleHandlers = {}, random = Math.random,
+    hitPhysical, makeActor, state, statSet, events, lifecycleHandlers = {}, random = Math.random,
   } = context;
 
   // Opt-in integration: legacy effects bypass susceptibility exactly as before.
@@ -404,14 +404,14 @@ function createDefaultEffectHandlers(context) {
       const template = run.data.summons[effect.template];
       const ownerTurnLifecycle = template.ownerTurnLifecycle && structuredClone(template.ownerTurnLifecycle);
       const summon = makeActor({
-        id: template.id, name: template.name, side: run.actor.side,
+        id: template.id, name: template.name, side: run.actor.side, sideId: run.actor.sideId,
         summon: true, passiveSummon: Boolean(ownerTurnLifecycle), targetableByEnemy: Boolean(template.targetableByEnemy),
         summonTurns: template.turns, stats: structuredClone(template.stats),
         ownerTurnLifecycle, skipNextOwnerTurnEnd: Boolean(ownerTurnLifecycle?.skipFirstTurnEnd),
         lifecycle: structuredClone(template.lifecycle || {}), ownerId: run.actor.id,
         onDestroyed: template.onDestroyed && structuredClone(template.onDestroyed),
         ownerEvents: template.ownerEvents && structuredClone(template.ownerEvents),
-      });
+      }, { statSet });
       state.actors.push(summon);
       run.results.summon = summon.name;
     },
