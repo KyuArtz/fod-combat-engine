@@ -8,6 +8,11 @@
 - Removed mastery assignment from enemy creation, actor previews, deployment filtering
   and controller-facing turn views. Per-identity mastery bonuses and resistances remain.
 
+### Breaking changes
+
+- Any code that reads a character's or enemy's mastery assignment field will need to be updated.
+- Skill configurations that previously relied on a character-level mastery identity must now declare their own damage identity explicitly.
+
 ## 0.1.5: combat balance analytics and build comparison
 
 - Added per-character event-stream analytics: damage dealt and received split by
