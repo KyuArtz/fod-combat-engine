@@ -54,6 +54,15 @@ registerFaction({ id: "guild", label: "The Guild", factory: ({ side }) => create
 
 Skill data is validated by `core/skillDataValidation.js`, which is the reference for accepted fields.
 
+## Damage identities
+
+Basic attacks use **Physical** damage and scale from `ATK`. Characters do not carry a
+character-level `mastery` assignment. Mastery damage identities are separate,
+skill-defined damage types (the sci-fi equivalent of elemental or magical damage):
+each mastery-based skill declares its damage identity and may choose its scaling stat
+(for example `MPow`). `stats.masteryBonus` and `stats.masteryResistance` hold
+per-identity modifiers; they do not determine a character's basic attack type.
+
 ## Runtime configuration
 
 | Variable | Values | Default | Purpose |

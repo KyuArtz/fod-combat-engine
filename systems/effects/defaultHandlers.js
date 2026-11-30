@@ -404,7 +404,7 @@ function createDefaultEffectHandlers(context) {
       const template = run.data.summons[effect.template];
       const ownerTurnLifecycle = template.ownerTurnLifecycle && structuredClone(template.ownerTurnLifecycle);
       const summon = makeActor({
-        id: template.id, name: template.name, side: run.actor.side, mastery: template.mastery,
+        id: template.id, name: template.name, side: run.actor.side,
         summon: true, passiveSummon: Boolean(ownerTurnLifecycle), targetableByEnemy: Boolean(template.targetableByEnemy),
         summonTurns: template.turns, stats: structuredClone(template.stats),
         ownerTurnLifecycle, skipNextOwnerTurnEnd: Boolean(ownerTurnLifecycle?.skipFirstTurnEnd),

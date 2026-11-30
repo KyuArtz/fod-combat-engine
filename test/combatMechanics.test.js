@@ -10,7 +10,7 @@ const { validatePolicy } = require('../ai/enemyAI');
 
 function actor(id, side, stats = {}) {
   return makeActor({
-    id, name: id, side, mastery: 'Kinetic',
+    id, name: id, side,
     stats: { HP: 100, MP: 30, ATK: 100, MPow: 80, DEF: 0, RES: 0, SPD: 10, CritRate: 0, Evasion: 0, masteryBonus: {}, masteryResistance: {}, ...stats },
   });
 }
@@ -28,7 +28,7 @@ test('negative defense cannot amplify damage or create a singular denominator', 
   const attacker = actor('a', 'ally');
   const target = actor('t', 'enemy', { DEF: -200, RES: -500 });
   const physical = calculatePhysicalDamage(attacker, target, effectiveStat, 1, false, () => 0.5);
-  const mastery = calculateMasteryDamage(attacker, target, 'Kinetic', effectiveStat, 1, false, () => 0.5);
+  const mastery = calculateMasteryDamage(attacker, target, 'Plasma', effectiveStat, 1, false, () => 0.5);
   assert.equal(physical.damage, 100);
   assert.equal(mastery.damage, 80);
 });
@@ -37,7 +37,7 @@ test('damage calculators reject invalid power and invalid RNG values', () => {
   const attacker = actor('a', 'ally');
   const target = actor('t', 'enemy');
   assert.throws(() => calculatePhysicalDamage(attacker, target, effectiveStat, -1), /Physical power/);
-  assert.throws(() => calculateMasteryDamage(attacker, target, 'Kinetic', effectiveStat, NaN), /Mastery power/);
+  assert.throws(() => calculateMasteryDamage(attacker, target, 'Plasma', effectiveStat, NaN), /Mastery power/);
   assert.throws(() => calculatePhysicalDamage(attacker, target, effectiveStat, 1, true, () => 1), /random\(\)/);
   assert.equal(calculatePhysicalDamage(attacker, target, effectiveStat, 1, false, () => { throw new Error('must not roll'); }).crit, false);
 });

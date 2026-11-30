@@ -11,7 +11,7 @@ const { createDefaultEffectHandlers } = require('../systems/effects/defaultHandl
 
 function actor(id, side, stats = {}) {
   return makeActor({
-    id, name: id, side, mastery: 'Kinetic',
+    id, name: id, side,
     stats: { HP: 100, MP: 40, ATK: 20, MPow: 40, DEF: 0, RES: 0, SPD: 10, CritRate: 0, Evasion: 0, masteryBonus: {}, masteryResistance: {}, ...stats },
   });
 }
@@ -21,7 +21,7 @@ test('damage-over-time resolves at turn start and shields absorb the tick first'
   const source = actor('source', 'ally');
   const target = actor('target', 'enemy');
   target.statuses.burn = {
-    dotDamage: 30, damageType: 'Kinetic', turns: 2,
+    dotDamage: 30, damageType: 'Plasma', turns: 2,
     sourceId: source.id, sourceSide: source.side,
     turnStart: { damageField: 'dotDamage', damageTypeField: 'damageType' },
   };
@@ -38,9 +38,9 @@ test('damage-over-time resolves at turn start and shields absorb the tick first'
 test('mastery resistance reduces damage before shields absorb the remainder', () => {
   const attacker = actor('attacker', 'ally');
   const target = actor('target', 'enemy');
-  addStatus(target, 'kineticWard', { stackable: true, turns: 2, resistancePercent: 25, resistanceType: 'Kinetic' });
-  addStatus(target, 'kineticWard', { stackable: true, turns: 2, resistancePercent: 25, resistanceType: 'Kinetic' });
-  const outcome = calculateMasteryDamage(attacker, target, 'Kinetic', effectiveStat, 1, false);
+  addStatus(target, 'plasmaWard', { stackable: true, turns: 2, resistancePercent: 25, resistanceType: 'Plasma' });
+  addStatus(target, 'plasmaWard', { stackable: true, turns: 2, resistancePercent: 25, resistanceType: 'Plasma' });
+  const outcome = calculateMasteryDamage(attacker, target, 'Plasma', effectiveStat, 1, false);
   assert.equal(outcome.damage, 20);
   addShield(target, 12, 2);
   applyDamage(target, outcome.damage, () => {});
@@ -52,8 +52,8 @@ test('reapplying a stackable DoT adds an independent stack and expires each dura
   const target = actor('target', 'enemy');
   const source = actor('source', 'ally');
   const tick = { damageField: 'dotDamage', damageTypeField: 'damageType' };
-  addStatus(target, 'bleed', { stackable: true, turns: 2, dotDamage: 5, damageType: 'Kinetic', turnStart: tick });
-  addStatus(target, 'bleed', { stackable: true, turns: 1, dotDamage: 5, damageType: 'Kinetic', turnStart: tick });
+  addStatus(target, 'bleed', { stackable: true, turns: 2, dotDamage: 5, damageType: 'Plasma', turnStart: tick });
+  addStatus(target, 'bleed', { stackable: true, turns: 1, dotDamage: 5, damageType: 'Plasma', turnStart: tick });
   assert.equal(target.statuses.bleed.stacks, 2);
   assert.deepEqual(target.statuses.bleed.stackDurations, [2, 1]);
   addStatus(target, 'focus', { stackable: true, stat: 'ATK', amount: 10, turns: 2 });
@@ -128,7 +128,7 @@ test('multi-hit skill stops when the target is defeated and reports landed hits'
     heal() {}, hitPhysical() {}, makeActor() {},
   });
   const run = { actor: user, target, skill: { key: 'combo' }, results: {} };
-  handlers.masteryMultiHit({ hits: [1, 1, 1, 1], element: 'Kinetic', canCrit: false }, run);
+  handlers.masteryMultiHit({ hits: [1, 1, 1, 1], element: 'Plasma', canCrit: false }, run);
   assert.equal(calls, 2);
   assert.equal(run.results.hitsLanded, 2);
   assert.deepEqual(run.results.hitDamages, [60, 60]);
