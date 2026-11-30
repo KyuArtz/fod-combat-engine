@@ -2,7 +2,7 @@
   "name": "fod-combat-engine",
   "version": "0.1.6",
   "private": true,
-  "description": "Clean Node.js turn-based combat engine with deterministic stress testing and mastery damage identities",
+  "description": "Clean Node.js turn-based combat engine with deterministic stress testing, balance analytics and mastery damage identities",
   "main": "index.js",
   "type": "commonjs",
   "engines": {
