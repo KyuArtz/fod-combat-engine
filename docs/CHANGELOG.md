@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.7: modular battle composition and configurable battle data
+
+- Split party selection and encounter/wave lifecycle out of `core/battle.js`; added focused
+  damage handling, configuration and content-adapter modules to keep orchestration separate
+  from loaders.
+- Added injectable content loaders through `createBattle({ content })`, with defaults retained
+  for every omitted loader.
+- Added configurable named sides through `createBattle({ sides })`. Named sides map to the
+  existing ally/enemy hostility groups, and actors/summons expose `sideId` while retaining `side`.
+- Added configurable required stat sets through `createBattle({ statSet })`, including
+  application-defined numeric stats while retaining the engine's required core stats.
+- Preserved the existing mastery damage identities, deterministic simulator, balance analytics,
+  build comparison, controller system, and UI injection interfaces.
+
+### Breaking changes
+
+- None. All new battle configuration is optional; existing factories and the `ally`/`enemy`
+  side values remain supported.
+
+
 ## 0.1.6: separate physical baseline from mastery damage identities
 
 - Removed character-level mastery assignments and the default Kinetic mastery.

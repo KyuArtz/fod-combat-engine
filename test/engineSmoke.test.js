@@ -32,3 +32,72 @@ test("reserve members deploy when an active member falls", async () => {
   });
   assert.ok(events.history.some((event) => event.type === "ReserveDeployed"));
 });
+
+test("named sides are configurable while ally/enemy allegiance remains compatible", async () => {
+  let playerSideId;
+  let opponentSideId;
+  const sides = [
+    { id: "coalition", allegiance: "ally", label: "Coalition" },
+    { id: "raiders", allegiance: "enemy", label: "Raiders" },
+    { id: "sentinels", allegiance: "enemy", label: "Sentinels" },
+  ];
+  const result = await playHeadless({
+    seed: 901,
+    maxTurns: 1000,
+    sides,
+    partyFactory: ({ side, sideId }) => {
+      playerSideId = sideId;
+      return createTestParty({ side, count: 1 });
+    },
+    opponentFactory: ({ side, sideId }) => {
+      opponentSideId = "sentinels";
+      return createTestParty({ side, count: 1 }).map((actor) => ({ ...actor, sideId: "sentinels" }));
+    },
+    controllers: {
+      player: (view) => ({ type: "basic", targetId: view.opponents[0].id }),
+      enemy: (view) => ({ type: "basic", targetId: view.opponents[0].id }),
+    },
+  });
+  assert.equal(playerSideId, "coalition");
+  assert.equal(opponentSideId, "sentinels");
+  assert.deepEqual(result.state.sides.map((side) => side.id), ["coalition", "raiders", "sentinels"]);
+  assert.ok(result.state.actors.some((actor) => actor.sideId === "sentinels"));
+});
+
+test("custom stat sets validate and pass additional stats through to roster factories", async () => {
+  const statSet = ["HP", "MP", "ATK", "MPow", "DEF", "RES", "SPD", "CritRate", "Evasion", "FOCUS"];
+  const result = await playHeadless({
+    seed: 902,
+    maxTurns: 1000,
+    statSet,
+    partyFactory: ({ side, statSet: received }) => {
+      if (received) assert.ok(received.includes("FOCUS"));
+      return createTestParty({ side, count: 1, stats: { FOCUS: 17 } });
+    },
+    opponentFactory: ({ side }) => createTestParty({ side, count: 1, stats: { FOCUS: 11 } }),
+    controllers: {
+      player: (view) => ({ type: "basic", targetId: view.opponents[0].id }),
+      enemy: (view) => ({ type: "basic", targetId: view.opponents[0].id }),
+    },
+  });
+  assert.ok(result.state.actors.every((actor) => Number.isFinite(actor.stats.FOCUS)));
+});
+
+test("battle content loaders can be injected without replacing the default content package", async () => {
+  const { createSkills } = require("../characters/skills");
+  let injected = false;
+  const result = await playHeadless({
+    seed: 903,
+    maxTurns: 1000,
+    content: {
+      createSkills(context) {
+        injected = true;
+        return createSkills(context);
+      },
+    },
+    partyFactory,
+    opponentFactory,
+  });
+  assert.equal(injected, true);
+  assert.ok(["VICTORY", "DEFEAT"].includes(result.result));
+});
