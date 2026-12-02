@@ -14,8 +14,8 @@ async function freePort() {
   return port;
 }
 
-test('Terra profile normalizes the full 20-character roster and creates actors', () => {
-  const profile = registry.loadProfile('terra');
+test('FOD profile normalizes the full 20-character roster and creates actors', () => {
+  const profile = registry.loadProfile('fod');
   assert.equal(profile.characterIds.length, 20);
   assert.equal(profile.listCharacters().length, 20);
   const pulse = profile.createActor('pulse7', 'ally');
@@ -28,8 +28,8 @@ test('Terra profile normalizes the full 20-character roster and creates actors',
   assert.ok(elishia.stats.HP > 0);
 });
 
-test('Terra gameplay kits expose explicit executable skills for the full roster', () => {
-  const profile = registry.loadProfile('terra');
+test('FOD gameplay kits expose explicit executable skills for the full roster', () => {
+  const profile = registry.loadProfile('fod');
   const skillSets = new Map(profile.skillSets.map((entry) => [entry.characterId, entry]));
   assert.equal(skillSets.size, 20);
   for (const id of profile.characterIds) {
@@ -39,7 +39,7 @@ test('Terra gameplay kits expose explicit executable skills for the full roster'
       assert.ok(skill.description);
       const variants = skill.targeting === 'mode' ? skill.modes : [skill];
       for (const variant of variants) {
-        assert.equal(variant.effects[0].type, 'eldoriaAction');
+        assert.equal(variant.effects[0].type, 'sharedAction');
         assert.ok(variant.effects[0].steps.some((step) => [
           'damage', 'heal', 'shield', 'status', 'buff', 'debuff', 'dot', 'cleanse', 'summon',
         ].includes(step.action)));
@@ -48,7 +48,7 @@ test('Terra gameplay kits expose explicit executable skills for the full roster'
   }
   const meo9 = skillSets.get('elishia').skills.find((skill) => skill.key === 'skill3');
   assert.equal(meo9.effects[0].steps[0].action, 'summon');
-  assert.equal(meo9.effects[0].steps[0].handler, 'terraMeo9');
+  assert.equal(meo9.effects[0].steps[0].handler, 'fodMeo9');
 
   const { createHeadlessUI } = require('../core/headlessUI');
   const { createEventBus } = require('../core/eventBus');
@@ -61,8 +61,8 @@ test('Terra gameplay kits expose explicit executable skills for the full roster'
   battle.close();
 });
 
-test('Terra battle preserves invalid numeric options for engine validation', () => {
-  const profile = registry.loadProfile('terra');
+test('FOD battle preserves invalid numeric options for engine validation', () => {
+  const profile = registry.loadProfile('fod');
   assert.throws(() => profile.createBattle({ maxActive: 0 }), /maxActive must be an integer from 1 to 5/);
   assert.throws(() => profile.createBattle({ maxTurns: 0 }), /maxTurns must be a positive integer/);
 });
@@ -82,18 +82,18 @@ test('browser server switches profiles and returns the selected roster', async (
   assert.equal(ready, true, 'server should start');
   const profileResponse = await fetch(`${base}/api/profile`);
   const profile = await profileResponse.json();
-  assert.deepEqual(profile.available.map((p) => p.id).sort(), ['eldoria', 'terra']);
-  const switchResponse = await fetch(`${base}/api/profile`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: 'terra' }) });
+  assert.deepEqual(profile.available.map((p) => p.id).sort(), ['fod', 'lotc']);
+  const switchResponse = await fetch(`${base}/api/profile`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: 'fod' }) });
   assert.equal(switchResponse.ok, true);
   const switched = await switchResponse.json();
-  assert.equal(switched.active.id, 'terra');
+  assert.equal(switched.active.id, 'fod');
   assert.equal(switched.characters.length, 20);
   const roster = await (await fetch(`${base}/api/characters`)).json();
   assert.equal(roster.length, 20);
   assert.equal(roster.some((entry) => entry.id === 'pulse7'), true);
-  const switchBack = await fetch(`${base}/api/profile`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: 'eldoria' }) });
+  const switchBack = await fetch(`${base}/api/profile`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: 'lotc' }) });
   assert.equal(switchBack.ok, true);
   const back = await switchBack.json();
-  assert.equal(back.active.id, 'eldoria');
+  assert.equal(back.active.id, 'lotc');
   assert.equal(back.characters.length, 14);
 });

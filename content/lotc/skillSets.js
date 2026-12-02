@@ -1,7 +1,8 @@
 
 "use strict";
 
-const source = require("./characterEldoriaData.json");
+const source = require("./characterLotcData.json");
+const ROSTER_KEY = "lotc"; // key in the site-facing data file
 
 const D = (target, power, element = "Physical", scalingStat = "ATK", extra = {}) =>
   ({ action: "damage", target, power, element, scalingStat, ...extra });
@@ -13,7 +14,7 @@ const H = (target, percentHP, extra = {}) => ({ action: "heal", target, percentH
 const C = (target, extra = {}) => ({ action: "cleanse", target, ...extra });
 const DOT = (target, id, element, power, turns, scalingStat = "MPow") =>
   ({ action: "dot", target, id, element, power, turns, scalingStat });
-const skill = (targeting, steps, tags = ["damaging"]) => ({ targeting, tags, effects: [{ type: "eldoriaAction", steps }] });
+const skill = (targeting, steps, tags = ["damaging"]) => ({ targeting, tags, effects: [{ type: "sharedAction", steps }] });
 
 const mechanics = {
   ren: [
@@ -96,9 +97,9 @@ const mechanics = {
       targeting: "mode",
       tags: ["utility"],
       modes: [
-        { id: "blade", label: "Blade", targeting: "enemy", description: "Deal Dark damage to one enemy.", effects: [{ type: "eldoriaAction", steps: [D("target", 1.20, "Dark", "MPow")] }] },
-        { id: "cloak", label: "Cloak", targeting: "none", description: "Gain Evasion for 1 turn.", effects: [{ type: "eldoriaAction", steps: [S("self", "darkcraft_cloak", { stat: "Evasion", amount: 25, turns: 1 })] }] },
-        { id: "illusion", label: "Illusion", targeting: "enemy", description: "Lower one enemy's accuracy for 2 turns.", effects: [{ type: "eldoriaAction", steps: [S("target", "illusion_blind", { accuracyPenalty: 20, turns: 2, debuff: true })] }] },
+        { id: "blade", label: "Blade", targeting: "enemy", description: "Deal Dark damage to one enemy.", effects: [{ type: "sharedAction", steps: [D("target", 1.20, "Dark", "MPow")] }] },
+        { id: "cloak", label: "Cloak", targeting: "none", description: "Gain Evasion for 1 turn.", effects: [{ type: "sharedAction", steps: [S("self", "darkcraft_cloak", { stat: "Evasion", amount: 25, turns: 1 })] }] },
+        { id: "illusion", label: "Illusion", targeting: "enemy", description: "Lower one enemy's accuracy for 2 turns.", effects: [{ type: "sharedAction", steps: [S("target", "illusion_blind", { accuracyPenalty: 20, turns: 2, debuff: true })] }] },
       ],
     },
     skill("none", [
@@ -300,7 +301,7 @@ const mechanics = {
 function toPassive(id, sourcePassive) {
   const events = {};
   const add = (event, action, extra = {}) => {
-    (events[event] ||= []).push({ handler: "eldoriaPassive", action, ...extra });
+    (events[event] ||= []).push({ handler: "sharedPassive", action, ...extra });
   };
   switch (id) {
     case "ren":
@@ -368,7 +369,7 @@ function toPassive(id, sourcePassive) {
   return passive;
 }
 
-function buildEldoriaSkillSets() {
+function buildLotcSkillSets() {
   return Object.entries(source.charactersInfo).map(([id, character]) => {
     const skills = mechanics[id];
     if (!skills || skills.length !== 4) throw new Error(`Missing four active-skill mechanics for ${id}`);
@@ -399,4 +400,4 @@ function buildEldoriaSkillSets() {
   });
 }
 
-module.exports = { source, buildEldoriaSkillSets };
+module.exports = { source, ROSTER_KEY, buildLotcSkillSets };

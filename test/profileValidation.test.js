@@ -15,8 +15,8 @@ test("all registered content profiles pass character, actor, skill and isolation
   const results = validateAllProfiles(profiles.listProfiles().map(({ id }) => profiles.loadProfile(id)));
   assert.equal(results.length, 2);
   assert.ok(results.every((result) => result.valid), JSON.stringify(results, null, 2));
-  assert.equal(results.find((result) => result.profileId === "terra").characterCount, 20);
-  assert.equal(results.find((result) => result.profileId === "eldoria").characterCount, 14);
+  assert.equal(results.find((result) => result.profileId === "fod").characterCount, 20);
+  assert.equal(results.find((result) => result.profileId === "lotc").characterCount, 14);
 });
 
 test("profile validation reports missing and invalid stats without throwing", () => {

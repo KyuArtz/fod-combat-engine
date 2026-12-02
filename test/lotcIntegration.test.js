@@ -3,8 +3,8 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { createEldoriaActor, eldoriaCharacterIds, createEldoriaBattle, registerEldoriaRoster } = require("../content/eldoria");
-const { createEldoriaEffectHandlers, createEldoriaPassiveHandlers, createEldoriaSummonHandlers } = require("../content/eldoria/runtime");
+const { createLotcActor, lotcCharacterIds, createLotcBattle, registerLotcRoster } = require("../content/lotc");
+const { createSharedEffectHandlers, createSharedPassiveHandlers, createSharedSummonHandlers } = require("../content/shared/runtime");
 const { createSkills } = require("../characters/skills");
 const { makeActor } = require("../characters/actorFactory");
 const { addShield } = require("../systems/shields");
@@ -56,19 +56,19 @@ function createTestSkillSet() {
     ready() { return true; },
     tickCooldowns() {}, tickShields() {}, tickStatuses() {}, adjustCR() {},
   };
-  context.effectHandlers = createEldoriaEffectHandlers(context);
-  context.passiveHandlers = createEldoriaPassiveHandlers(context);
-  context.summonHandlers = createEldoriaSummonHandlers(context);
+  context.effectHandlers = createSharedEffectHandlers(context);
+  context.passiveHandlers = createSharedPassiveHandlers(context);
+  context.summonHandlers = createSharedSummonHandlers(context);
   return { context, skills: createSkills(context) };
 }
 
-test("Eldoria pack exposes 14 normalized playable character profiles", () => {
-  assert.equal(eldoriaCharacterIds.length, 14);
-  registerEldoriaRoster();
+test("LOTC pack exposes 14 normalized playable character profiles", () => {
+  assert.equal(lotcCharacterIds.length, 14);
+  registerLotcRoster();
   const { createPlayableRoster } = require("../characters/roster");
   assert.equal(createPlayableRoster({ side: "ally" }).length, 14);
-  for (const id of eldoriaCharacterIds) {
-    const actor = createEldoriaActor(id);
+  for (const id of lotcCharacterIds) {
+    const actor = createLotcActor(id);
     assert.equal(actor.skillSet, id);
     assert.equal(actor.stats.MPow > 0, true);
     assert.equal(actor.stats.Evasion, 5);
@@ -76,14 +76,14 @@ test("Eldoria pack exposes 14 normalized playable character profiles", () => {
   }
 });
 
-test("all 58 Eldoria skill variants validate and execute", () => {
+test("all 58 LOTC skill variants validate and execute", () => {
   const { context, skills } = createTestSkillSet();
   let executions = 0;
-  for (const id of eldoriaCharacterIds) {
+  for (const id of lotcCharacterIds) {
     for (const skill of skills.skills[id]) {
       const modes = skill.targeting === "mode" ? skill.modes.map((mode) => mode.id) : [undefined];
       for (const mode of modes) {
-        const actor = createEldoriaActor(id, "ally");
+        const actor = createLotcActor(id, "ally");
         const foe = enemy();
         const ally = enemy("support-ally", "ally");
         context.state.actors = [actor, foe, ally];
@@ -113,12 +113,12 @@ test("all 58 Eldoria skill variants validate and execute", () => {
   assert.equal(executions, 58);
 });
 
-test("Eldoria passive hooks and summon lifecycle are connected to battle events", () => {
+test("LOTC passive hooks and summon lifecycle are connected to battle events", () => {
   const { context, skills } = createTestSkillSet();
-  const hexxana = createEldoriaActor("hexxana", "ally");
-  const zenyxia = createEldoriaActor("zenyxia", "ally");
-  const ren = createEldoriaActor("ren", "ally");
-  const floribeth = createEldoriaActor("floribeth", "ally");
+  const hexxana = createLotcActor("hexxana", "ally");
+  const zenyxia = createLotcActor("zenyxia", "ally");
+  const ren = createLotcActor("ren", "ally");
+  const floribeth = createLotcActor("floribeth", "ally");
   const foe = enemy();
   context.state.actors = [hexxana, zenyxia, ren, floribeth, foe];
 
@@ -150,11 +150,11 @@ test("Eldoria passive hooks and summon lifecycle are connected to battle events"
   assert.ok(foe.hp < hpBefore);
 });
 
-test("Eldoria battle wrapper validates and constructs a separate battle", () => {
+test("LOTC battle wrapper validates and constructs a separate battle", () => {
   const { createHeadlessUI } = require("../core/headlessUI");
-  const battle = createEldoriaBattle({
+  const battle = createLotcBattle({
     ui: createHeadlessUI(),
-    partyFactory: () => [createEldoriaActor("ren")],
+    partyFactory: () => [createLotcActor("ren")],
     partyOrder: ["ren"],
     opponentFactory: () => [enemy()],
     maxTurns: 1,

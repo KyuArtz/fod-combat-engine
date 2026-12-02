@@ -5,10 +5,10 @@ const { runBenchmarkSuite, compareBenchmarkSuites, wilsonInterval } = require('.
 const { loadProfile } = require('../content/profiles');
 
 test('benchmark suite runs a reproducible profile scenario and stores metrics/configuration', async () => {
-  const profile = loadProfile('terra');
+  const profile = loadProfile('fod');
   const report = await runBenchmarkSuite(profile, { battles: 1, startSeed: 7200, policy: 'basic' });
   assert.equal(report.kind, 'combat-lab-benchmark');
-  assert.equal(report.profile.id, 'terra');
+  assert.equal(report.profile.id, 'fod');
   assert.equal(report.runConfig.battles, 1);
   assert.equal(report.scenarios[0].config.startSeed, 7200);
   assert.equal(report.scenarios[0].metrics.completed, 1);
@@ -28,6 +28,6 @@ test('benchmark comparison flags shifts and low samples, compares character metr
 });
 
 test('benchmark suite validates scenario configuration and comparison inputs', async () => {
-  await assert.rejects(runBenchmarkSuite(loadProfile('terra'), { scenarios: [] }), /non-empty array/);
+  await assert.rejects(runBenchmarkSuite(loadProfile('fod'), { scenarios: [] }), /non-empty array/);
   assert.throws(() => compareBenchmarkSuites({}, {}), /valid benchmark suite reports/);
 });

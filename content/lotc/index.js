@@ -4,22 +4,23 @@
 const { makeActor } = require("../../characters/actorFactory");
 const skillData = require("../../characters/skillData");
 const { registerFaction } = require("../../characters/roster");
-const { buildEldoriaSkillSets, source } = require("./skillSets");
+const { buildLotcSkillSets, source, ROSTER_KEY } = require("./skillSets");
 const {
-  createEldoriaEffectHandlers,
-  createEldoriaPassiveHandlers,
-  createEldoriaSummonHandlers,
-} = require("./runtime");
+  createSharedEffectHandlers,
+  createSharedPassiveHandlers,
+  createSharedSummonHandlers,
+} = require("../shared/runtime");
 
-const skillSets = buildEldoriaSkillSets();
+const skillSets = buildLotcSkillSets();
 const skillSetById = new Map(skillSets.map((entry) => [entry.id, entry]));
+const roster = source.rosters[ROSTER_KEY];
 
 for (const entry of skillSets) {
   if (!skillData[entry.id]) skillData.register(entry.id, entry.definition);
 }
 
 function splitRoles(id) {
-  const entry = source.rosters.eldoria.find((character) => character.id === id);
+  const entry = roster.find((character) => character.id === id);
   return (entry?.roles || []).flatMap((role) => String(role).split(",").map((part) => part.trim()).filter(Boolean));
 }
 
@@ -28,10 +29,10 @@ function factionId(label) {
   return normalized === "unkown" ? "unknown" : (normalized || "unknown");
 }
 
-function createEldoriaActor(id, side = "ally") {
+function createLotcActor(id, side = "ally") {
   const entry = skillSetById.get(id);
-  if (!entry) throw new Error(`Unknown Eldoria character "${id}".`);
-  const rosterEntry = source.rosters.eldoria.find((character) => character.id === id);
+  if (!entry) throw new Error(`Unknown LOTC character "${id}".`);
+  const rosterEntry = roster.find((character) => character.id === id);
   const character = entry.character;
   const stats = {
     HP: character.stats.HP,
@@ -82,7 +83,7 @@ function createEldoriaActor(id, side = "ally") {
   });
 }
 
-function registerEldoriaRoster() {
+function registerLotcRoster() {
   const { PLAYABLE_FACTIONS } = require("../../characters/roster");
   const groups = new Map();
   for (const { id, character } of skillSets) {
@@ -95,7 +96,7 @@ function registerEldoriaRoster() {
     registerFaction({
       id,
       label: group.label,
-      factory: ({ side = "ally" } = {}) => group.ids.map((characterId) => createEldoriaActor(characterId, side)),
+      factory: ({ side = "ally" } = {}) => group.ids.map((characterId) => createLotcActor(characterId, side)),
     });
   }
   return skillSets.map(({ id }) => id);
@@ -109,27 +110,28 @@ function mergeFactory(baseFactory, extra) {
   });
 }
 
-function createEldoriaBattle(options = {}) {
-  registerEldoriaRoster();
+function createLotcBattle(options = {}) {
+  registerLotcRoster();
   const { createBattle } = require("../../core/battle");
   const { createTrainingOpponents } = require("../../data/trainingOpponents");
   // Fall back to shared training opponents only when the caller supplied neither an
-  // opponent roster nor an encounter id, matching the Terra profile's behavior.
+  // opponent roster nor an encounter id, matching the FOD profile's behavior.
   const hasOpponents = options.opponentFactory != null || options.encounter != null;
   return createBattle({
     ...(hasOpponents ? {} : { opponentFactory: createTrainingOpponents }),
     ...options,
-    effectHandlers: mergeFactory(createEldoriaEffectHandlers, options.effectHandlers),
-    passiveHandlers: mergeFactory(createEldoriaPassiveHandlers, options.passiveHandlers),
-    summonHandlers: mergeFactory(createEldoriaSummonHandlers, options.summonHandlers),
+    effectHandlers: mergeFactory(createSharedEffectHandlers, options.effectHandlers),
+    passiveHandlers: mergeFactory(createSharedPassiveHandlers, options.passiveHandlers),
+    summonHandlers: mergeFactory(createSharedSummonHandlers, options.summonHandlers),
   });
 }
 
 module.exports = {
-  registerEldoriaRoster,
-  createEldoriaActor,
-  createEldoriaBattle,
-  eldoriaCharacterIds: skillSets.map(({ id }) => id),
+  registerLotcRoster,
+  createLotcActor,
+  createLotcBattle,
+  lotcCharacterIds: skillSets.map(({ id }) => id),
+  ROSTER_KEY,
   skillSets,
   source,
 };

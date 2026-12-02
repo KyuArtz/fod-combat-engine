@@ -22,7 +22,7 @@ test("two-proportion test and Bonferroni correction are valid and bounded", () =
 });
 
 test("composition results include Wilson intervals and adjusted comparison metadata", async () => {
-  const profile = loadProfile("terra");
+  const profile = loadProfile("fod");
   const report = await analyzeCompositions(profile, { characterIds: profile.characterIds.slice(0, 3), teamSize: 2, battlesPerTeam: 1, startSeed: 501, policy: "basic", maxCompositions: 3 });
   assert.equal(report.ranking.length, 3);
   assert.ok(report.summary.pooledWinRateConfidence95);

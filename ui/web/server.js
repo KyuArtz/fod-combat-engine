@@ -15,7 +15,7 @@ const { createTrainingOpponents } = require("../../data/trainingOpponents");
 const { loadProfile, listProfiles } = require("../../content/profiles");
 const { validateContentProfile } = require("../../core/profileValidation");
 const { createExperiment, validateExperiment, toCSV, compareExperiments } = require("../../simulator/experimentIO");
-let profile = loadProfile(process.env.COMBATLAB_PROFILE || "eldoria");
+let profile = loadProfile(process.env.COMBATLAB_PROFILE || "lotc");
 let profileValidation = validateContentProfile(profile);
 if (!profileValidation.valid) throw new Error(`Profile validation failed for ${profile.id}: ${profileValidation.issues.filter((issue) => issue.severity === "error").map((issue) => `${issue.path}: ${issue.message}`).join("; ")}`);
 let source = profile.source || {};
@@ -34,6 +34,8 @@ function activateProfile(nextProfile) {
 const staticTypes = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".webp": "image/webp" };
 let session = null;
 let resolveDecision = null;
+let diagnosticsCache = null;
+const allowedHosts = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
 
 function requestError(statusCode, message) {
   const error = new Error(message);
@@ -45,19 +47,56 @@ function json(res, status, body) {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
   res.end(JSON.stringify(body));
 }
+function requestHostAllowed(req) {
+  const host = req.headers.host;
+  if (host !== undefined && !allowedHosts.has(host.toLowerCase())) return false;
+  const origin = req.headers.origin;
+  if (origin === undefined) return true;
+  try {
+    const parsed = new URL(origin);
+    return parsed.protocol === "http:" && allowedHosts.has(parsed.host) && parsed.origin === origin;
+  } catch {
+    return false;
+  }
+}
 function readBody(req) {
   return new Promise((resolve, reject) => {
-    let data = "";
+    const chunks = [];
+    let size = 0;
+    let settled = false;
+    const fail = (error) => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    };
     req.on("data", (chunk) => {
-      data += chunk;
-      if (data.length > 1e6) reject(requestError(413, "Request too large."));
+      if (settled) return;
+      size += chunk.length;
+      if (size > 1e6) {
+        req.pause();
+        fail(requestError(413, "Request too large."));
+        return;
+      }
+      chunks.push(chunk);
     });
     req.on("end", () => {
+      if (settled) return;
+      settled = true;
+      const data = Buffer.concat(chunks).toString("utf8");
       try { resolve(data ? JSON.parse(data) : {}); }
       catch { reject(requestError(400, "Invalid JSON body.")); }
     });
-    req.on("error", reject);
+    req.on("error", fail);
   });
+}
+function snapshotDiagnostics(snapshot) {
+  const lastEventSequence = session.events.history.at(-1)?.seq || 0;
+  const pendingKey = session.pending ? `${session.pending.actor?.id || ""}:${session.pending.round || ""}` : "";
+  const key = `${lastEventSequence}|${session.phase}|${pendingKey}`;
+  if (diagnosticsCache?.key !== key) {
+    diagnosticsCache = { key, value: diagnoseCombatSnapshot(snapshot) };
+  }
+  return diagnosticsCache.value;
 }
 function actorView(actor) {
   const shields = (actor.shields || []).reduce((sum, item) => sum + item.value, 0);
@@ -72,15 +111,18 @@ function actorView(actor) {
 function snapshot() {
   if (!session) return { phase: "lobby", contentProfile: { id: profile.id, name: profile.name }, characters: roster };
   const state = session.battle.state;
+  const player = { active: state.party.active.map(actorView), reserve: state.party.reserve.map(actorView) };
+  const enemies = state.enemyParty.active.concat(state.enemyParty.reserve).map(actorView);
+  const summons = state.actors.filter((actor) => actor.summon).map(actorView);
   return {
     phase: session.phase,
     error: session.error || null,
     result: session.result || null,
     round: state.round,
     seed: state.rng.seed,
-    player: { active: state.party.active.map(actorView), reserve: state.party.reserve.map(actorView) },
-    enemies: state.enemyParty.active.map(actorView).concat(state.enemyParty.reserve.map(actorView)),
-    summons: state.actors.filter((actor) => actor.summon).map(actorView),
+    player,
+    enemies,
+    summons,
     pending: session.pending ? {
       actor: session.pending.actor, round: session.pending.round,
       actions: session.pending.actions.map((action) => {
@@ -93,7 +135,7 @@ function snapshot() {
     } : null,
     log: state.log.slice(-80),
     events: session.events.history.slice(-100),
-    diagnostics: diagnoseCombatSnapshot({ phase: session.phase, pending: session.pending, player: { active: state.party.active.map(actorView), reserve: state.party.reserve.map(actorView) }, enemies: state.enemyParty.active.concat(state.enemyParty.reserve).map(actorView), summons: state.actors.filter((actor) => actor.summon).map(actorView) }),
+    diagnostics: snapshotDiagnostics({ phase: session.phase, pending: session.pending, player, enemies, summons }),
     report: session.phase === "finished" ? createBattleReport(session.events.history, state.actors.map(actor => ({ id: actor.id, name: actor.name, faction: actor.loreFaction || actor.faction, side: actor.side }))) : null,
   };
 }
@@ -127,6 +169,7 @@ async function startBattle(body) {
     seed: Number.isFinite(Number(body.seed)) ? Number(body.seed) : undefined,
     controllers: { player: playerController },
   });
+  diagnosticsCache = null;
   session = { battle, events, pending: null, phase: "starting", result: null, error: null };
   battle.run().then((result) => {
     if (!session || session.battle !== battle) return;
@@ -156,7 +199,13 @@ function validateDecision(view, decision) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
+  if (!requestHostAllowed(req)) return json(res, 403, { error: "Forbidden host or origin." });
+  if (req.method === "POST" && !/^application\/json(?:\s*;|$)/i.test(req.headers["content-type"] || "")) {
+    return json(res, 415, { error: "Content-Type must be application/json." });
+  }
+  let url;
+  try { url = new URL(req.url, `http://${req.headers.host || "localhost"}`); }
+  catch { return json(res, 400, { error: "Invalid request path." }); }
   try {
     if (req.method === "GET" && url.pathname === "/api/state") return json(res, 200, snapshot());
     if (req.method === "GET" && url.pathname === "/api/report") return json(res, 200, session?.phase === "finished" ? createBattleReport(session.events.history, session.battle.state.actors.map(actor => ({ id: actor.id, name: actor.name, faction: actor.loreFaction || actor.faction, side: actor.side }))) : { status: "pending", message: "A report is available after the battle concludes." });
@@ -170,7 +219,7 @@ const server = http.createServer(async (req, res) => {
       const nextProfile = loadProfile(String(body.id || ""));
       const nextValidation = validateContentProfile(nextProfile);
       if (!nextValidation.valid) return json(res, 422, nextValidation);
-      if (session?.battle) session.battle.close(); session = null; resolveDecision = null;
+      if (session?.battle) session.battle.close(); session = null; resolveDecision = null; diagnosticsCache = null;
       activateProfile(nextProfile);
       return json(res, 200, { active: { id: profile.id, name: profile.name, description: profile.description }, available: listProfiles(), characters: roster });
     }
@@ -235,12 +284,20 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === "POST" && url.pathname === "/api/reset") {
       if (session?.battle) session.battle.close();
-      session = null; resolveDecision = null;
+      session = null; resolveDecision = null; diagnosticsCache = null;
       return json(res, 200, snapshot());
     }
-    const relative = url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname.slice(1));
+    let relative;
+    try { relative = url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname.slice(1)); }
+    catch { return json(res, 400, { error: "Invalid URL path encoding." }); }
     const file = path.resolve(ROOT, relative);
-    if (!file.startsWith(ROOT + path.sep)) return json(res, 403, { error: "Forbidden" });
+    const relativeFile = path.relative(ROOT, file);
+    if (relativeFile === ".." || relativeFile.startsWith(`..${path.sep}`) || path.isAbsolute(relativeFile)) {
+      return json(res, 403, { error: "Forbidden" });
+    }
+    const allowedStatic = ["index.html", "app.js", "style.css"].includes(relativeFile) ||
+      relativeFile.startsWith(`portraits${path.sep}`);
+    if (!allowedStatic) return json(res, 404, { error: "Not found" });
     fs.readFile(file, (error, data) => {
       if (error) {
         // Portraits are still being produced: serve the silhouette instead of a broken image.
