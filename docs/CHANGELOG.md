@@ -2,6 +2,13 @@
 
 ## 0.1.8 — Statistical analysis, validation and content profiles
 
+- Renamed the profiles to LOTC (`lotc`) and FOD (`fod`), the package to `kyu-combat-engine`, and terminal configuration variables to `KYU_SEED`, `KYU_ENCOUNTER`, `KYU_SCHEDULER` and `KYU_OPENING`. The browser still uses `COMBATLAB_PROFILE`, with values `lotc` and `fod`; the product title remains Combat Lab.
+- Renamed profile launch scripts to `lotc`, `lotc:web` and `fod:web`. Saved benchmark and experiment files created before the rename retain their former profile IDs.
+- Composition analysis now uses a deterministic seeded sample without replacement when the combination count exceeds its limit; exhaustive runs retain their existing ordering.
+- Hardened the local web server with an explicit static-file allowlist, malformed-path and request validation, byte-limited request bodies, cached state diagnostics and non-overlapping browser polling.
+- Removed unused web glyph styles and consolidated duplicate hero and portrait rules while preserving responsive overrides.
+- Formatted `ui/web/app.js` with Prettier 3 and added repository formatting configuration.
+
 - Fixed Eldoria batch, composition and benchmark runs failing every battle with "No encounter given". Eldoria now defaults to the same shared training opponents as Terra (`data/trainingOpponents.js`), which also replaces three duplicated copies in the web server, Terra profile and Eldoria launcher. An explicit `opponentFactory` or `encounter` still takes precedence.
 - `npm run benchmark -- run` now prints a warning and exits non-zero when any scenario has failed battles instead of reporting success.
 - Added regression tests covering batch, benchmark and composition runs for every registered profile.

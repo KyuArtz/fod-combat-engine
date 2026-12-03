@@ -1,7 +1,7 @@
 # Combat Lab 0.1.8
 
 
-A profile-driven turn-based combat engine and browser testing laboratory. The engine is content-neutral; LOTC and FOD are separate content profiles. Combat Lab provides battle playback, event inspection, state diagnostics, battle reports, multi-battle batch analysis (Phase 7), encounter scenarios, team composition comparisons, heuristic role coverage, statistical analysis, replay tools, regression benchmarks, profile validation and experiment portability. Pair-correlation scoring is intentionally excluded to keep conclusions conservative.
+A profile-driven turn-based combat engine and browser testing laboratory. The npm package is named `kyu-combat-engine`; the user-facing product remains Combat Lab. The engine is content-neutral; LOTC and FOD are separate content profiles. Combat Lab provides battle playback, event inspection, state diagnostics, battle reports, multi-battle batch analysis (Phase 7), encounter scenarios, team composition comparisons, heuristic role coverage, statistical analysis, replay tools, regression benchmarks, profile validation and experiment portability. Pair-correlation scoring is intentionally excluded to keep conclusions conservative.
 
 ## Requirements
 
@@ -43,6 +43,7 @@ npm run fod:web
 | Command | Purpose |
 |---|---|
 | `npm test` | Run the regression suite |
+| `npm run lotc` | Launch a LOTC terminal battle |
 | `npm run stress -- [count] [seed]` | Run seeded headless battle stress tests |
 | `npm run compare -- baseline.json candidate.json` | Compare stress-test reports |
 | `npm run replay -- [seed] [output-file]` | Create and verify a reproducible sample replay record |
@@ -73,10 +74,12 @@ The local web API returns `400` for malformed JSON, `422` for valid-but-rejected
 
 ## Project structure
 
-- `core/` — battle orchestration, state, turns, event stream, reports, validation and skill interpretation.
+- `core/` — battle orchestration, state, turns, event stream, reports, validation, skill interpretation and the shared battle log.
 - `systems/` — damage, shields, statuses, cooldowns, formation, passives and supporting mechanics.
-- `characters/`, `data/` — engine registries and generic content.
-- `content/` — profile adapters and content packs (LOTC, FOD).
+- `characters/`, `data/` — engine registries, actor factories and shared training opponents.
+- `content/profiles/` — profile registry and LOTC/FOD adapters; profile IDs are `lotc` and `fod`.
+- `content/lotc/`, `content/fod/` — profile-specific character, roster and skill data.
+- `content/shared/` — shared content runtime handlers used by both profiles.
 - `simulator/` — stress, batch, build comparison, composition, role coverage, statistics and replay tools.
 - `docs/` — project documentation and changelog history.
 - `ai/` — generic targeting and enemy decision logic.
