@@ -1,6 +1,7 @@
 "use strict";
 
 const source = require("./characterTerraData.json");
+const ROSTER_KEY = "terra";
 
 const D = (target, power, element, scalingStat, extra = {}) =>
   ({ action: "damage", target, power, element, scalingStat, ...extra });
@@ -48,11 +49,11 @@ function describeSteps(steps) {
   }).join(" ");
 }
 const skill = (targeting, steps, tags = ["damaging"]) =>
-  ({ targeting, tags, description: describeSteps(steps), message: "Terra technique resolved.", effects: [{ type: "eldoriaAction", steps }] });
+  ({ targeting, tags, description: describeSteps(steps), message: "FOD technique resolved.", effects: [{ type: "sharedAction", steps }] });
 const modeSkill = (modes, tags = ["utility"]) => ({
   targeting: "mode", tags, description: `Choose one mode: ${modes.map((mode) => mode.label).join(", ")}.`,
   modes: modes.map(({ id, label, targeting, steps, description }) => ({
-    id, label, targeting, description: description || describeSteps(steps), message: "Terra technique resolved.", effects: [{ type: "eldoriaAction", steps }],
+    id, label, targeting, description: description || describeSteps(steps), message: "FOD technique resolved.", effects: [{ type: "sharedAction", steps }],
   })),
 });
 
@@ -64,7 +65,7 @@ const mechanics = {
       { id: "decoy", label: "Decoy", targeting: "none", description: "Gain Evasion.", steps: [S("self", "nano_decoy", { stat: "Evasion", amount: 15, turns: 2 })] },
     ], ["damaging", "support"]),
     skill("ally", [SH("target", 25, 2, { adaptive: { resistance: 15 } })], ["guard"]),
-    skill("none", [{ action: "summon", handler: "terraMeo9", name: "Meo-9", turns: 3, skipDeploymentTurn: true }], ["summon"]),
+    skill("none", [{ action: "summon", handler: "fodMeo9", name: "Meo-9", turns: 3, skipDeploymentTurn: true }], ["summon"]),
     skill("none", [
       B("allAllies", "nano_singularity_atk", "ATK", 15, 3),
       B("allAllies", "nano_singularity_spd", "SPD", 10, 3),
@@ -218,4 +219,4 @@ function createSkillSets() {
   }));
 }
 
-module.exports = { source, terraSkillSets: createSkillSets() };
+module.exports = { source, ROSTER_KEY, fodSkillSets: createSkillSets() };

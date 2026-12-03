@@ -4,7 +4,7 @@
 const pct = (value, percent) => Math.floor(value * percent / 100);
 const opposite = (side) => side === "ally" ? "enemy" : "ally";
 
-function createEldoriaEffectHandlers(context) {
+function createSharedEffectHandlers(context) {
   function targets(actor, run, selector = "target") {
     const foes = context.alive(context.state, opposite(actor.side)).filter((unit) => !unit.summon);
     const allies = context.alive(context.state, actor.side).filter((unit) => !unit.summon);
@@ -131,7 +131,7 @@ function createEldoriaEffectHandlers(context) {
       if (step.consumeFocus && actor.passiveFlags?.focus) actor.passiveFlags.focus = false;
       if (step.consumeRayzaCrit) actor.passiveFlags.rayzaCritStacks = 0;
       if (step.consumeNextElementPenetration && actor.passiveFlags?.nextElementPenetration) actor.passiveFlags.nextElementPenetration = false;
-      if (step.markActorDamaged) actor._eldoriaDamagedThisTurn = true;
+      if (step.markActorDamaged) actor._sharedDamagedThisTurn = true;
       return;
     }
 
@@ -259,7 +259,7 @@ function createEldoriaEffectHandlers(context) {
         stats: { HP: 360, MP: 0, ATK: 0, MPow: 65, DEF: 70, RES: 80, SPD: 1, CritRate: 0, Evasion: 0 },
       });
       summon.lifecycle = {
-        activation: [{ handler: "eldoriaTreantStrike", power: step.power || 0.65 }],
+        activation: [{ handler: "lotcTreantStrike", power: step.power || 0.65 }],
         expireMessage: "The Elder Treant returns to the earth.",
       };
       context.addStatus(summon, "elder_treant_taunt", { turns: step.turns || 2, taunt: true });
@@ -288,12 +288,12 @@ function createEldoriaEffectHandlers(context) {
   }
 
   return {
-    eldoriaAction: {
+    sharedAction: {
       targeting: ["enemy", "ally", "none", "mode"],
       validate(effect) {
         return Array.isArray(effect.steps) && effect.steps.length &&
           effect.steps.every((step) => step && typeof step.action === "string")
-          ? null : "eldoriaAction requires a non-empty steps array";
+          ? null : "sharedAction requires a non-empty steps array";
       },
       execute(effect, run) {
         for (const step of effect.steps) executeStep(step, run);
@@ -302,8 +302,8 @@ function createEldoriaEffectHandlers(context) {
   };
 }
 
-function createEldoriaPassiveHandlers(context) {
-  function eldoriaPassive(actor, event, subscription, ctx) {
+function createSharedPassiveHandlers(context) {
+  function sharedPassive(actor, event, subscription, ctx) {
     if (!actor?.alive) return;
     const action = subscription.action;
     if (action === "belowHpShield") {
@@ -392,8 +392,8 @@ function createEldoriaPassiveHandlers(context) {
         actor.passiveFlags.rayzaCritStacks = Math.min(2, (actor.passiveFlags.rayzaCritStacks || 0) + 1);
       }
     } else if (action === "focusIfNoDamage") {
-      if (!actor._eldoriaDamagedThisTurn) actor.passiveFlags.focus = true;
-      actor._eldoriaDamagedThisTurn = false;
+      if (!actor._sharedDamagedThisTurn) actor.passiveFlags.focus = true;
+      actor._sharedDamagedThisTurn = false;
     } else if (action === "restoreMpOnBurn") {
       if (event.run?.results?.appliedStatusIds?.includes("burn")) {
         if ((actor.passiveTimers.feyaBurnReady || 0) <= 0) {
@@ -435,12 +435,12 @@ function createEldoriaPassiveHandlers(context) {
     }
   }
 
-  return { eldoriaPassive };
+  return { sharedPassive };
 }
 
-function createEldoriaSummonHandlers(context) {
+function createSharedSummonHandlers(context) {
   return {
-    eldoriaTreantStrike(summon, rule) {
+    lotcTreantStrike(summon, rule) {
       const foes = context.alive(context.state, summon.side === "ally" ? "enemy" : "ally").filter((unit) => !unit.summon);
       const target = foes[0];
       if (!target) return;
@@ -452,7 +452,7 @@ function createEldoriaSummonHandlers(context) {
 }
 
 module.exports = {
-  createEldoriaEffectHandlers,
-  createEldoriaPassiveHandlers,
-  createEldoriaSummonHandlers,
+  createSharedEffectHandlers,
+  createSharedPassiveHandlers,
+  createSharedSummonHandlers,
 };
