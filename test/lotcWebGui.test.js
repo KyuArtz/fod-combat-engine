@@ -103,23 +103,23 @@ function getStatus(port, requestPath, headers) {
   assert.match(app, /const\s+state\s*=\s*await\s+api\("\/api\/state"\)/, 'page initialization should restore an existing session');
   assert.match(app, /activeActor:\s*data\.pending\?\.actor\?\.id/, 'combatant rendering should follow active attacker changes');
   assert.match(css, /\.bar-wrap\.mp-wrap/, 'MP spacing should be on the wrapper');
-  assert.match(css, /\.bar\.mp\{margin-top:0;background:/, 'MP fill should retain a visible blue fill');
+  assert.match(css, /\.bar\.mp\s*\{[^}]*margin-top:\s*0;[^}]*background:\s*linear-gradient\(\s*90deg,\s*#315fc0\s+0%,\s*#4d91ee\s+55%,\s*#8bc7ff\s+100%\s*\)/, 'MP fill should retain a visible blue fill');
   const html = await (await fetch(`${base}/`)).text();
   assert.match(html, /id=\"effects-panel\"/, 'active effects should have a dedicated panel');
   assert.match(html, /class=\"battle-dock-layout\"/, 'command dock and effects panel should share a side-by-side layout');
   assert.match(html, /id=\"effects-toggle\"[^>]*aria-expanded=\"true\"[^>]*aria-controls=\"effects-list\"/, 'effects panel should expose an accessible collapse control');
   assert.match(app, /function\s+setEffectsCollapsed\(\s*collapsed\s*,\s*persist\s*=\s*true\s*\)/, 'effects panel should support collapsed state');
   assert.match(app, new RegExp('eld' + 'oria-effects-collapsed'), 'effects collapse preference should persist across reloads');
-  assert.match(css, /\.battle-dock-layout\{display:grid;grid-template-columns:minmax\(0,1\.65fr\) minmax\(285px,\.85fr\)/, 'desktop layout should place effects beside the command dock');
-  assert.match(css, /\.effects-panel\.collapsed \.effects-list\{display:none\}/, 'collapsed effects panel should hide its contents');
+  assert.match(css, /\.battle-dock-layout\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*minmax\(0,\s*1\.65fr\)\s+minmax\(285px,\s*0?\.85fr\)/, 'desktop layout should place effects beside the command dock');
+  assert.match(css, /\.effects-panel\.collapsed\s+\.effects-list\s*\{\s*display:\s*none\s*;/, 'collapsed effects panel should hide its contents');
   assert.match(html, /id=\"command-prompt\"/, 'targeting prompt should live in the command dock');
   assert.doesNotMatch(html, /id=\"arena-prompt\"/, 'targeting prompt should no longer occupy the arena');
   assert.ok(app.includes('class="effect-pill ${statusKind(x.key)}"'), 'effects tray should render typed buff/debuff pills');
-  assert.match(css, /\.effects-list\{[^}]*overflow-y:auto/, 'long effect lists should remain accessible by scrolling');
+  assert.match(css, /\.effects-list\s*\{[^}]*overflow-y:\s*auto/, 'long effect lists should remain accessible by scrolling');
   assert.match(app, /function\s+renderEffects\(\s*data\s*\)/, 'effects should render in a dedicated status tray');
   assert.match(app, /renderEffects\(data\)/, 'effects tray should update with combat state');
-  assert.match(css, /\.effects-list\{display:grid/, 'effects should use a separate responsive layout');
-  assert.match(css, /\.command-prompt\{display:flex/, 'targeting prompt should be styled in the command dock');
+  assert.match(css, /\.effects-list\s*\{\s*display:\s*grid/, 'effects should use a separate responsive layout');
+  assert.match(css, /\.command-prompt\s*\{\s*display:\s*flex/, 'targeting prompt should be styled in the command dock');
 });
 
 test('GUI serves portrait thumbnails and falls back to the silhouette for missing art', async (t) => {
