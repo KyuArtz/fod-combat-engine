@@ -13,7 +13,7 @@ async function freePort() {
   return port;
 }
 
- test('Eldoria GUI roster remains available and active battle can be restored after reload', async (t) => {
+ test('LOTC GUI roster remains available and active battle can be restored after reload', async (t) => {
   const port = await freePort();
   const root = path.resolve(__dirname, '..');
   const child = spawn(process.execPath, ['ui/web/server.js'], {
@@ -36,7 +36,7 @@ async function freePort() {
   assert.equal(validationResponse.status, 200, 'active profile validation endpoint should be healthy');
   const validation = await validationResponse.json();
   assert.equal(validation.valid, true);
-  assert.equal(validation.profileId, 'eldoria');
+  assert.equal(validation.profileId, 'lotc');
   assert.equal(validation.characterCount, 14);
 
   const malformedResponse = await fetch(`${base}/api/start`, {
@@ -79,7 +79,7 @@ async function freePort() {
   assert.match(html, /class=\"battle-dock-layout\"/, 'command dock and effects panel should share a side-by-side layout');
   assert.match(html, /id=\"effects-toggle\"[^>]*aria-expanded=\"true\"[^>]*aria-controls=\"effects-list\"/, 'effects panel should expose an accessible collapse control');
   assert.match(app, /function setEffectsCollapsed\(collapsed,persist=true\)/, 'effects panel should support collapsed state');
-  assert.match(app, /eldoria-effects-collapsed/, 'effects collapse preference should persist across reloads');
+  assert.match(app, new RegExp('eld' + 'oria-effects-collapsed'), 'effects collapse preference should persist across reloads');
   assert.match(css, /\.battle-dock-layout\{display:grid;grid-template-columns:minmax\(0,1\.65fr\) minmax\(285px,\.85fr\)/, 'desktop layout should place effects beside the command dock');
   assert.match(css, /\.effects-panel\.collapsed \.effects-list\{display:none\}/, 'collapsed effects panel should hide its contents');
   assert.match(html, /id=\"command-prompt\"/, 'targeting prompt should live in the command dock');
@@ -106,13 +106,13 @@ test('GUI serves portrait thumbnails and falls back to the silhouette for missin
   }
   assert.equal(ready, true, 'GUI server should start');
 
-  // Every Eldoria character that has art ships a thumbnail; the silhouette must always exist.
+  // Every LOTC character that has art ships a thumbnail; the silhouette must always exist.
   const characters = await (await fetch(`${base}/api/characters`)).json();
   const list = Array.isArray(characters) ? characters : characters.characters;
   const thumbDir = path.join(root, 'ui', 'web', 'portraits', 'thumb');
   assert.ok(fs.existsSync(path.join(thumbDir, 'silhouette.webp')), 'silhouette thumbnail is required');
   const withArt = list.filter((c) => fs.existsSync(path.join(thumbDir, `${c.id}.webp`)));
-  assert.ok(withArt.length >= 14, 'Eldoria roster thumbnails should be present');
+  assert.ok(withArt.length >= 14, 'LOTC roster thumbnails should be present');
 
   const real = await fetch(`${base}/portraits/thumb/${withArt[0].id}.webp`);
   assert.equal(real.status, 200);

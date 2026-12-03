@@ -2,7 +2,7 @@
 "use strict";
 
 const source = require("./characterEldoriaData.json");
-const ROSTER_KEY = "eldoria";
+const ROSTER_KEY = "eldoria"; // key in the site-facing data file
 
 const D = (target, power, element = "Physical", scalingStat = "ATK", extra = {}) =>
   ({ action: "damage", target, power, element, scalingStat, ...extra });

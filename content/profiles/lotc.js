@@ -1,8 +1,8 @@
 "use strict";
 
-const eldoria = require("../eldoria");
-const source = eldoria.source;
-const roster = source.rosters.eldoria;
+const lotc = require("../lotc");
+const source = lotc.source;
+const roster = source.rosters[lotc.ROSTER_KEY];
 
 function listCharacters() {
   return roster.map((entry) => {
@@ -23,13 +23,13 @@ function listCharacters() {
 
 
 module.exports = {
-  id: "eldoria",
-  name: "Eldoria",
+  id: "lotc",
+  name: "LOTC",
   description: "Fantasy character content profile",
   listCharacters,
-  characterIds: eldoria.eldoriaCharacterIds,
-  createActor: eldoria.createEldoriaActor,
-  createBattle: eldoria.createEldoriaBattle,
-  skillSets: eldoria.skillSets,
+  characterIds: lotc.lotcCharacterIds,
+  createActor: lotc.createLotcActor,
+  createBattle: lotc.createLotcBattle,
+  skillSets: lotc.skillSets,
   source,
 };

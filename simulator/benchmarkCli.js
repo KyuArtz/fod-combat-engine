@@ -7,7 +7,7 @@ const { runBenchmarkSuite, compareBenchmarkSuites } = require('./benchmarkSuite'
 async function main(args = process.argv.slice(2)) {
   const [command, ...rest] = args;
   if (command === 'run') {
-    const [profileId = 'terra', battlesText = '100', seedText = '50000', output = 'benchmark-baseline.json'] = rest;
+    const [profileId = 'fod', battlesText = '100', seedText = '50000', output = 'benchmark-baseline.json'] = rest;
     const battles = Number(battlesText), startSeed = Number(seedText);
     const report = await runBenchmarkSuite(loadProfile(profileId), { battles, startSeed });
     const outputPath = path.resolve(process.cwd(), output);

@@ -1,7 +1,7 @@
 # Combat Lab 0.1.8
 
 
-A profile-driven turn-based combat engine and browser testing laboratory. The engine is content-neutral; Eldoria and Terra are separate content profiles. Combat Lab provides battle playback, event inspection, state diagnostics, battle reports, multi-battle batch analysis (Phase 7), encounter scenarios, team composition comparisons, heuristic role coverage, statistical analysis, replay tools, regression benchmarks, profile validation and experiment portability. Pair-correlation scoring is intentionally excluded to keep conclusions conservative.
+A profile-driven turn-based combat engine and browser testing laboratory. The engine is content-neutral; LOTC and FOD are separate content profiles. Combat Lab provides battle playback, event inspection, state diagnostics, battle reports, multi-battle batch analysis (Phase 7), encounter scenarios, team composition comparisons, heuristic role coverage, statistical analysis, replay tools, regression benchmarks, profile validation and experiment portability. Pair-correlation scoring is intentionally excluded to keep conclusions conservative.
 
 ## Requirements
 
@@ -23,8 +23,8 @@ The web interface binds to `127.0.0.1:4173` by default. Open that address in a b
 
 
 ```bash
-npm run terra:web
-# or set COMBATLAB_PROFILE=eldoria and start combatlab:web
+npm run fod:web
+# or set COMBATLAB_PROFILE=lotc and start combatlab:web
 ```
 
 ### Environment configuration
@@ -32,11 +32,11 @@ npm run terra:web
 | Variable | Default | Purpose |
 |---|---|---|
 | `PORT` | `4173` | Browser server port |
-| `COMBATLAB_PROFILE` | `eldoria` | Select the browser content profile (`eldoria` or `terra`) |
-| `FOD_SEED` | random | Seed a terminal battle for reproducibility |
-| `FOD_ENCOUNTER` | profile default | Select a terminal encounter ID |
-| `FOD_SCHEDULER` | `threshold` | Terminal battle readiness scheduler (`threshold` or `legacy`) |
-| `FOD_OPENING` | `player-first` | Terminal opening initiative (`player-first` or `speed`) |
+| `COMBATLAB_PROFILE` | `lotc` | Select the browser content profile (`lotc` or `fod`) |
+| `KYU_SEED` | random | Seed a terminal battle for reproducibility |
+| `KYU_ENCOUNTER` | profile default | Select a terminal encounter ID |
+| `KYU_SCHEDULER` | `threshold` | Terminal battle readiness scheduler (`threshold` or `legacy`) |
+| `KYU_OPENING` | `player-first` | Terminal opening initiative (`player-first` or `speed`) |
 
 ## Commands
 
@@ -49,8 +49,8 @@ npm run terra:web
 | `npm run benchmark -- run [profile] [battles] [seed] [output.json]` | Run and save a baseline benchmark suite |
 | `npm run benchmark -- compare <baseline.json> <candidate.json>` | Compare benchmark reports and flag regression shifts |
 | `npm run combatlab:web` | Launch the neutral browser lab |
-| `npm run terra:web` | Launch the browser lab with Terra content |
-| `npm run eldoria:web` | Launch the browser lab with Eldoria content |
+| `npm run fod:web` | Launch the browser lab with FOD content |
+| `npm run lotc:web` | Launch the browser lab with LOTC content |
 | `npm run verify` | Syntax-check JavaScript, run tests and validate registered profiles |
 | `npm run check:syntax` | Syntax-check JavaScript files only |
 
@@ -76,7 +76,7 @@ The local web API returns `400` for malformed JSON, `422` for valid-but-rejected
 - `core/` — battle orchestration, state, turns, event stream, reports, validation and skill interpretation.
 - `systems/` — damage, shields, statuses, cooldowns, formation, passives and supporting mechanics.
 - `characters/`, `data/` — engine registries and generic content.
-- `content/` — profile adapters and content packs (Eldoria, Terra).
+- `content/` — profile adapters and content packs (LOTC, FOD).
 - `simulator/` — stress, batch, build comparison, composition, role coverage, statistics and replay tools.
 - `docs/` — project documentation and changelog history.
 - `ai/` — generic targeting and enemy decision logic.

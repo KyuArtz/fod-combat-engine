@@ -4,7 +4,7 @@ const { runProfileBatch } = require('../simulator/profileBatch');
 const { loadProfile } = require('../content/profiles');
 
 test('profile batch runner completes seeded profile battles and aggregates analytics', async () => {
-  const report = await runProfileBatch(loadProfile('terra'), { battles: 1, startSeed: 31415, maxTurns: 300, policy: 'basic' });
+  const report = await runProfileBatch(loadProfile('fod'), { battles: 1, startSeed: 31415, maxTurns: 300, policy: 'basic' });
   assert.equal(report.config.startSeed, 31415);
   assert.equal(report.summary.requested, 1);
   assert.equal(report.summary.completed, 1);
@@ -18,7 +18,7 @@ test('profile batch runner completes seeded profile battles and aggregates analy
 });
 
 test('profile batch runner validates configuration limits', async () => {
-  const profile = loadProfile('terra');
+  const profile = loadProfile('fod');
   await assert.rejects(runProfileBatch(profile, { battles: 251 }), /1 and 250/);
   await assert.rejects(runProfileBatch(profile, { policy: 'unsupported' }), /policy/);
   await assert.rejects(runProfileBatch(profile, { partyIds: profile.characterIds.slice(0, 6) }), /between 1 and 5/);

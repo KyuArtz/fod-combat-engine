@@ -15,7 +15,7 @@ const { createTrainingOpponents } = require("../../data/trainingOpponents");
 const { loadProfile, listProfiles } = require("../../content/profiles");
 const { validateContentProfile } = require("../../core/profileValidation");
 const { createExperiment, validateExperiment, toCSV, compareExperiments } = require("../../simulator/experimentIO");
-let profile = loadProfile(process.env.COMBATLAB_PROFILE || "eldoria");
+let profile = loadProfile(process.env.COMBATLAB_PROFILE || "lotc");
 let profileValidation = validateContentProfile(profile);
 if (!profileValidation.valid) throw new Error(`Profile validation failed for ${profile.id}: ${profileValidation.issues.filter((issue) => issue.severity === "error").map((issue) => `${issue.path}: ${issue.message}`).join("; ")}`);
 let source = profile.source || {};

@@ -22,6 +22,6 @@ function loadProfile(id) {
   return profile;
 }
 
-registerProfile(require("./eldoria"));
-registerProfile(require("./terra"));
+registerProfile(require("./lotc"));
+registerProfile(require("./fod"));
 module.exports = { registerProfile, getProfile, listProfiles, loadProfile };

@@ -76,7 +76,7 @@ function validateContentProfile(profile, { checkIsolation = true } = {}) {
   if (Array.isArray(profile.skillSets)) for (const entry of profile.skillSets) {
     const skillId = entry?.characterId || entry?.id || entry?.definition?.characterId;
     validateSkillSet(entry, skillId, issues);
-    if (profile.id === "terra" && entry?.skills) {
+    if (profile.id === "fod" && entry?.skills) {
       try { validateDeclarativeSkillData(entry); }
       catch (err) { error("SKILL_DATA_SCHEMA_INVALID", `skillData.${skillId}`, err.message); }
     }

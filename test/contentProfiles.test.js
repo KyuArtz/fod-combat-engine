@@ -5,9 +5,9 @@ const registry = require("../content/profiles");
 
 test("profile registry exposes the active adapter through neutral metadata", () => {
   const available = registry.listProfiles();
-  assert.ok(available.some((entry) => entry.id === "eldoria" && entry.name === "Eldoria"));
-  const profile = registry.loadProfile("eldoria");
-  assert.equal(profile.id, "eldoria");
+  assert.deepEqual(available.map(({ id, name }) => [id, name]), [["lotc", "LOTC"], ["fod", "FOD"]]);
+  const profile = registry.loadProfile("lotc");
+  assert.equal(profile.id, "lotc");
   assert.equal(typeof profile.createActor, "function");
   assert.equal(typeof profile.createBattle, "function");
   assert.ok(profile.characterIds.length >= 1);
@@ -15,5 +15,7 @@ test("profile registry exposes the active adapter through neutral metadata", () 
 });
 
 test("profile registry provides clear errors for unsupported profiles", () => {
-  assert.throws(() => registry.loadProfile("hollow"), /Unknown content profile.*Available profiles: eldoria, terra/);
+  assert.throws(() => registry.loadProfile("hollow"), /Unknown content profile.*Available profiles: lotc, fod/);
+  assert.throws(() => registry.loadProfile("eldoria"), /Unknown content profile.*Available profiles: lotc, fod/);
+  assert.throws(() => registry.loadProfile("terra"), /Unknown content profile.*Available profiles: lotc, fod/);
 });

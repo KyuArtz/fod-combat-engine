@@ -9,7 +9,7 @@ test('combination generator returns deterministic unique teams', () => {
 });
 
 test('composition analysis compares team candidates with shared seeds and respects caps', async () => {
-  const profile = loadProfile('terra');
+  const profile = loadProfile('fod');
   const report = await analyzeCompositions(profile, { characterIds: profile.characterIds.slice(0,4), teamSize: 3, battlesPerTeam: 1, startSeed: 99, policy: 'basic', maxCompositions: 2 });
   assert.equal(report.config.totalCombinations, 4);
   assert.equal(report.config.testedCompositions, 2);
@@ -20,7 +20,7 @@ test('composition analysis compares team candidates with shared seeds and respec
 });
 
 test('profile batch supports explicit composition sizes', async () => {
-  const profile = loadProfile('terra');
+  const profile = loadProfile('fod');
   const team = profile.characterIds.slice(0,2);
   const report = await runProfileBatch(profile, { battles: 1, startSeed: 321, maxTurns: 300, policy: 'basic', partyIds: team });
   assert.deepEqual(report.config.partyIds, team);
@@ -29,7 +29,7 @@ test('profile batch supports explicit composition sizes', async () => {
 });
 
 test('composition analysis validates candidates, team size and policy', async () => {
-  const profile = loadProfile('terra');
+  const profile = loadProfile('fod');
   await assert.rejects(analyzeCompositions(profile, { characterIds: ['bad','also-bad','x'], teamSize: 3 }), /unique and belong/);
   await assert.rejects(analyzeCompositions(profile, { characterIds: profile.characterIds.slice(0,3), teamSize: 4 }), /Team size/);
   await assert.rejects(analyzeCompositions(profile, { characterIds: profile.characterIds.slice(0,3), policy: 'unknown' }), /policy/);
@@ -37,7 +37,7 @@ test('composition analysis validates candidates, team size and policy', async ()
 
 
 test("composition results retain role coverage and omit speculative pair signals", async () => {
-  const profile = loadProfile("terra");
+  const profile = loadProfile("fod");
   const report = await analyzeCompositions(profile, { characterIds: profile.characterIds.slice(0, 3), teamSize: 2, battlesPerTeam: 1, startSeed: 805, policy: "basic", maxCompositions: 3 });
   const { analyzeRoleCoverage } = require("../simulator/roleCoverage");
   const roleCoverage = analyzeRoleCoverage(report.ranking, profile.listCharacters());

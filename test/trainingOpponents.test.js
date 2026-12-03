@@ -16,7 +16,7 @@ test('training opponents are fresh, side-aware actors on every call', () => {
   assert.notEqual(second[0].hp, 1, 'actors must not be shared between battles');
 });
 
-// Regression: Eldoria batches used to fail every battle with "No encounter given".
+// Regression: LOTC batches used to fail every battle with "No encounter given".
 for (const { id } of listProfiles()) {
   test(`${id}: batch, benchmark and composition runs complete without an explicit opponentFactory`, async () => {
     const profile = loadProfile(id);
@@ -34,8 +34,8 @@ for (const { id } of listProfiles()) {
   });
 }
 
-test('eldoria still honors an explicit opponentFactory and encounter options', async () => {
-  const profile = loadProfile('eldoria');
+test('lotc still honors an explicit opponentFactory and encounter options', async () => {
+  const profile = loadProfile('lotc');
   const custom = ({ side = 'enemy' } = {}) => createTrainingOpponents({ side }).slice(0, 1);
   const battle = profile.createBattle({
     ui: require('../core/headlessUI').createHeadlessUI(), output: { log() {} }, seed: 5, maxTurns: 300,
