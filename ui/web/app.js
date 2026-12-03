@@ -1,7 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const factionColors = {"dracona":["#553c42","#d47d64"],"abyssal":["#433c62","#a68ed7"],"bloomforge":["#354f48","#8ac29b"],"forgesteel":["#555047","#c2a36b"],"neutral":["#4b4d5b","#a8a9bd"],"default":["#4c4654","#c2a2b8"]};
 let characters=[],selected=[],current=null,busy=false,lastLog=[],currentPendingKey=null,selectedAction=null,pollTimer=null,pollingActive=false,polling=false,lastUnits=new Map(),renderPreviousUnits=new Map(),lastCombatantSignature="",lastActionSignature="",lastEventSignature="",selectedEventSeq=null;
-const glyph=(name)=>name.split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase();
 const colorFor=(faction)=>{const key=String(faction||"").toLowerCase().split(/[ ,]/)[0];return factionColors[key]||factionColors.default;};
 const PORTRAIT_FALLBACK="/portraits/thumb/silhouette.webp";
 const portrait=(id)=>`/portraits/thumb/${encodeURIComponent(id)}.webp`;
