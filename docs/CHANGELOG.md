@@ -1,13 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.1.8 — Statistical analysis, validation and content profiles
 
 - Fixed Eldoria batch, composition and benchmark runs failing every battle with "No encounter given". Eldoria now defaults to the same shared training opponents as Terra (`data/trainingOpponents.js`), which also replaces three duplicated copies in the web server, Terra profile and Eldoria launcher. An explicit `opponentFactory` or `encounter` still takes precedence.
 - `npm run benchmark -- run` now prints a warning and exits non-zero when any scenario has failed battles instead of reporting success.
 - Added regression tests covering batch, benchmark and composition runs for every registered profile.
 - Browser lab portraits: added 400 px thumbnails in `ui/web/portraits/thumb/` (about 60% smaller than the originals), and a silhouette fallback (server-side for missing `/portraits/thumb/*.webp`, plus a client-side `error` handler) so unfinished portraits no longer render as broken images. `npm run portraits` rebuilds thumbnails when originals are added or replaced (tracked by content hash in `thumb/manifest.json`), prints per-profile portrait coverage and warns about file-name casing mismatches; a new test fails if any thumbnail is stale.
-
-## 0.1.8 — Statistical analysis, validation and content profiles
 
 - Restored configurable browser deployment: choose 1–5 active and 0–4 reserve slots (five total maximum); selected characters fill active slots first and reserves second, and unselected characters are excluded from battle. Default remains 3 active + 2 reserve.
 - Phase 7 multi-battle simulation and batch analysis: configurable seeded profile batches with policy and turn-limit controls, aggregated battle outcomes and performance metrics; browser batch analysis and headless stress CLI support.
