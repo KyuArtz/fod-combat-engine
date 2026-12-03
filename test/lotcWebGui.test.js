@@ -100,15 +100,15 @@ function getStatus(port, requestPath, headers) {
   assert.equal(rosterDuringBattle.length, 14, 'roster endpoint must not depend on battle session state');
   const app = await (await fetch(`${base}/app.js`)).text();
   const css = await (await fetch(`${base}/style.css`)).text();
-  assert.match(app, /const state=await api\("\/api\/state"\)/, 'page initialization should restore an existing session');
-  assert.match(app, /activeActor:data\.pending\?\.actor\?\.id/, 'combatant rendering should follow active attacker changes');
+  assert.match(app, /const\s+state\s*=\s*await\s+api\("\/api\/state"\)/, 'page initialization should restore an existing session');
+  assert.match(app, /activeActor:\s*data\.pending\?\.actor\?\.id/, 'combatant rendering should follow active attacker changes');
   assert.match(css, /\.bar-wrap\.mp-wrap/, 'MP spacing should be on the wrapper');
   assert.match(css, /\.bar\.mp\{margin-top:0;background:/, 'MP fill should retain a visible blue fill');
   const html = await (await fetch(`${base}/`)).text();
   assert.match(html, /id=\"effects-panel\"/, 'active effects should have a dedicated panel');
   assert.match(html, /class=\"battle-dock-layout\"/, 'command dock and effects panel should share a side-by-side layout');
   assert.match(html, /id=\"effects-toggle\"[^>]*aria-expanded=\"true\"[^>]*aria-controls=\"effects-list\"/, 'effects panel should expose an accessible collapse control');
-  assert.match(app, /function setEffectsCollapsed\(collapsed,persist=true\)/, 'effects panel should support collapsed state');
+  assert.match(app, /function\s+setEffectsCollapsed\(\s*collapsed\s*,\s*persist\s*=\s*true\s*\)/, 'effects panel should support collapsed state');
   assert.match(app, new RegExp('eld' + 'oria-effects-collapsed'), 'effects collapse preference should persist across reloads');
   assert.match(css, /\.battle-dock-layout\{display:grid;grid-template-columns:minmax\(0,1\.65fr\) minmax\(285px,\.85fr\)/, 'desktop layout should place effects beside the command dock');
   assert.match(css, /\.effects-panel\.collapsed \.effects-list\{display:none\}/, 'collapsed effects panel should hide its contents');
@@ -116,7 +116,7 @@ function getStatus(port, requestPath, headers) {
   assert.doesNotMatch(html, /id=\"arena-prompt\"/, 'targeting prompt should no longer occupy the arena');
   assert.ok(app.includes('class="effect-pill ${statusKind(x.key)}"'), 'effects tray should render typed buff/debuff pills');
   assert.match(css, /\.effects-list\{[^}]*overflow-y:auto/, 'long effect lists should remain accessible by scrolling');
-  assert.match(app, /function renderEffects\(data\)/, 'effects should render in a dedicated status tray');
+  assert.match(app, /function\s+renderEffects\(\s*data\s*\)/, 'effects should render in a dedicated status tray');
   assert.match(app, /renderEffects\(data\)/, 'effects tray should update with combat state');
   assert.match(css, /\.effects-list\{display:grid/, 'effects should use a separate responsive layout');
   assert.match(css, /\.command-prompt\{display:flex/, 'targeting prompt should be styled in the command dock');
@@ -233,8 +233,8 @@ test('GUI state polls return diagnostics for the current phase and pending actio
 test('GUI polling schedules after completion and cannot overlap requests', async (t) => {
   const { base } = await startServer(t);
   const app = await (await fetch(`${base}/app.js`)).text();
-  assert.match(app, /async function poll\(\)\{if\(polling\)return;/);
-  assert.match(app, /finally\{polling=false;if\(pollingActive\)pollTimer=setTimeout\(poll,350\);\}/);
-  assert.match(app, /function stopPolling\(\)\{pollingActive=false;/);
+  assert.match(app, /async\s+function\s+poll\(\)\s*\{\s*if\s*\(polling\)\s*return;/);
+  assert.match(app, /finally\s*\{\s*polling\s*=\s*false;\s*if\s*\(pollingActive\)\s*pollTimer\s*=\s*setTimeout\(poll\s*,\s*350\)\s*;\s*\}/);
+  assert.match(app, /function\s+stopPolling\(\)\s*\{\s*pollingActive\s*=\s*false;/);
   assert.doesNotMatch(app, /setInterval\(poll,350\)/);
 });
