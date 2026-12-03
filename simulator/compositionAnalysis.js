@@ -1,6 +1,7 @@
 "use strict";
 const { runProfileBatch } = require("./profileBatch");
 const { summarizeProportion, twoProportionZTest, adjustBonferroni } = require("./statisticalAnalysis");
+const { createRngState, nextFloat } = require("../core/rng");
 
 function combinations(items, size) {
   const result = [];
@@ -14,6 +15,16 @@ function combinations(items, size) {
   return result;
 }
 
+function sampleWithoutReplacement(items, count, seed) {
+  const shuffled = [...items];
+  const rng = createRngState(seed);
+  for (let index = shuffled.length - 1; index > 0; index--) {
+    const swapIndex = Math.floor(nextFloat(rng) * (index + 1));
+    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+  }
+  return shuffled.slice(0, count);
+}
+
 async function analyzeCompositions(profile, { characterIds, teamSize = 3, battlesPerTeam = 3, startSeed = 1, policy = "random", maxCompositions = 40 } = {}) {
   if (!Array.isArray(characterIds) || characterIds.length < 3 || characterIds.length > 10) throw new RangeError("Select between 3 and 10 candidate characters.");
   if (new Set(characterIds).size !== characterIds.length || characterIds.some(id => !profile.characterIds.includes(id))) throw new TypeError("Candidate character IDs must be unique and belong to the active profile.");
@@ -22,7 +33,10 @@ async function analyzeCompositions(profile, { characterIds, teamSize = 3, battle
   if (!Number.isInteger(startSeed)) throw new TypeError("startSeed must be an integer.");
   if (!["random", "basic"].includes(policy)) throw new RangeError("policy must be random or basic.");
   if (!Number.isInteger(maxCompositions) || maxCompositions < 1 || maxCompositions > 40) throw new RangeError("maxCompositions must be between 1 and 40.");
-  const all = combinations(characterIds, teamSize), teams = all.slice(0, maxCompositions), truncated = all.length > teams.length;
+  const all = combinations(characterIds, teamSize);
+  const truncated = all.length > maxCompositions;
+  const teams = truncated ? sampleWithoutReplacement(all, maxCompositions, startSeed) : all;
+  const sampling = truncated ? "seeded-random" : "exhaustive";
   const roster = profile.listCharacters(), byId = new Map(roster.map(c => [c.id, c]));
   const results = [];
   for (let index = 0; index < teams.length; index++) {
@@ -46,6 +60,6 @@ async function analyzeCompositions(profile, { characterIds, teamSize = 3, battle
       comparison: { baselineWinRate: baselineRate, z: rawTests[i].z, pValue: rawTests[i].pValue, adjustedPValue: adjustedP[i], significantAt05: adjustedP[i] != null && adjustedP[i] < 0.05 },
     };
   });
-  return { profile: { id: profile.id, name: profile.name }, config: { candidateCount: characterIds.length, teamSize, battlesPerTeam, startSeed, policy, totalCombinations: all.length, testedCompositions: results.length, maxCompositions, truncated }, ranking: results, summary: { best: results[0] || null, averageWinRate: results.length ? Number((results.reduce((sum, row) => sum + row.winRate, 0) / results.length).toFixed(4)) : 0, pooledWinRate: totalTrials ? totalWins / totalTrials : 0, pooledWins: totalWins, pooledTrials: totalTrials, pooledWinRateConfidence95: summarizeProportion(totalWins, totalTrials).confidence95 }, statisticalNote: "Confidence intervals use Wilson score. Exploratory z-tests compare each team with the pooled tested-team baseline; tests share observations and may not be independent. Bonferroni adjustment controls the family-wise error estimate, but these comparisons are not causal." };
+  return { profile: { id: profile.id, name: profile.name }, config: { candidateCount: characterIds.length, teamSize, battlesPerTeam, startSeed, policy, totalCombinations: all.length, testedCompositions: results.length, maxCompositions, truncated, sampling }, ranking: results, summary: { best: results[0] || null, averageWinRate: results.length ? Number((results.reduce((sum, row) => sum + row.winRate, 0) / results.length).toFixed(4)) : 0, pooledWinRate: totalTrials ? totalWins / totalTrials : 0, pooledWins: totalWins, pooledTrials: totalTrials, pooledWinRateConfidence95: summarizeProportion(totalWins, totalTrials).confidence95 }, statisticalNote: "Confidence intervals use Wilson score. Exploratory z-tests compare each team with the pooled tested-team baseline; tests share observations and may not be independent. Bonferroni adjustment controls the family-wise error estimate, but these comparisons are not causal." };
 }
 module.exports = { combinations, analyzeCompositions };
