@@ -1,7 +1,7 @@
 "use strict";
 
-const source = require("./characterTerraData.json");
-const ROSTER_KEY = "terra"; // key in the site-facing data file
+const source = require("./characterFodData.json");
+const ROSTER_KEY = "fod"; // key in the site-facing data file
 
 const D = (target, power, element, scalingStat, extra = {}) =>
   ({ action: "damage", target, power, element, scalingStat, ...extra });
