@@ -167,9 +167,12 @@ main {
   margin: 6px 0 0;
 }
 .section-head h2 small {
-  font: 500 10px "DM Sans";
+  font: 500 "DM Sans";
   color: #929bad;
   margin-left: 8px;
+  padding: 5px;
+  border: 1px solid #3c4659;
+  border-radius: 5px;
 }
 .filter-wrap select {
   background: #252c3d;
