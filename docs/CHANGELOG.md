@@ -1,5 +1,45 @@
 # Changelog
 
+## Unreleased
+
+- Fixed Eldoria batch, composition and benchmark runs failing every battle with "No encounter given". Eldoria now defaults to the same shared training opponents as Terra (`data/trainingOpponents.js`), which also replaces three duplicated copies in the web server, Terra profile and Eldoria launcher. An explicit `opponentFactory` or `encounter` still takes precedence.
+- `npm run benchmark -- run` now prints a warning and exits non-zero when any scenario has failed battles instead of reporting success.
+- Added regression tests covering batch, benchmark and composition runs for every registered profile.
+- Browser lab portraits: added 400 px thumbnails in `ui/web/portraits/thumb/` (about 60% smaller than the originals), and a silhouette fallback (server-side for missing `/portraits/thumb/*.webp`, plus a client-side `error` handler) so unfinished portraits no longer render as broken images. `npm run portraits` rebuilds thumbnails when originals are added or replaced (tracked by content hash in `thumb/manifest.json`), prints per-profile portrait coverage and warns about file-name casing mismatches; a new test fails if any thumbnail is stale.
+
+## 0.1.8 — Statistical analysis, validation and content profiles
+
+- Restored configurable browser deployment: choose 1–5 active and 0–4 reserve slots (five total maximum); selected characters fill active slots first and reserves second, and unselected characters are excluded from battle. Default remains 3 active + 2 reserve.
+- Phase 7 multi-battle simulation and batch analysis: configurable seeded profile batches with policy and turn-limit controls, aggregated battle outcomes and performance metrics; browser batch analysis and headless stress CLI support.
+
+- Phase 12 reliability hardening: safer diagnostics for malformed snapshots, battle actors and event entries; expanded edge-case regression coverage.
+- Simplified composition analysis by removing speculative character-pair synergy scoring; retained team win-rate statistics and role coverage.
+
+- Added Wilson score 95% confidence intervals for team win-rate estimates.
+- Added exploratory two-proportion z-tests versus pooled analysis baseline.
+- Added Bonferroni adjustment for multiple composition comparisons.
+- Added wins/trials, pooled confidence bounds, adjusted p-values and significance flags to composition analysis.
+- Added statistical uncertainty and caveat text to composition analysis UI.
+- Consolidated release documentation while preserving the `docs/` directory and historical changelog entries; removed generated logs/report artifacts.
+- Updated package, stress-report and browser UI version labels to 0.1.8.
+- Phase 13 replay & reproducibility: export portable JSON replay records with configuration, event trace, final actor/RNG snapshot, and SHA-256 integrity hash; replay verification reports match/mismatch. Added `npm run replay -- [seed] [output-file]` for a sample deterministic replay artifact.
+- Preserved the regression suite as essential baseline validation.
+- Phase 14 regression benchmark suite: profile-based benchmark scenarios with fixed seed ranges and configuration metadata; baseline/candidate comparisons for win rate, ally/enemy damage, average rounds, survival and per-character damage/survival; Wilson 95% win-rate intervals; low-sample notices; configurable thresholds; warning/critical regression flags and CLI run/compare commands.
+- Phase 16 experiment portability: export validated batch and composition experiment envelopes as JSON or CSV, including configuration, seed ranges, aggregate metrics, battle summaries, ranked teams, role coverage and statistical findings. Added import validation, profile/config compatibility warnings, batch metric deltas, composition rank/win-rate/damage comparisons, web export/import/compare endpoints and UI controls, plus CLI export/validate/compare workflows.
+- Phase 15 profile & data validation: roster ID/name/stat checks, actor-factory preflight, declarative skill-set shape validation, profile isolation probes, validation CLI and browser API preflight. Invalid profiles are blocked on startup, switching, and battle launch.
+- Phase 17 release polish: expanded quick-start and command documentation; added consolidated `npm run verify` and syntax-only `npm run check:syntax` commands; audited package scripts/version metadata; extended ignore rules for generated verification, coverage and experiment artifacts. Publishing remains a preparation state: no license was selected or added, and the npm package remains private to prevent accidental registry publishing.
+- Added GitHub Actions verification for Node.js 18.17, 20 and 22.
+- Hardened profile batch input validation: explicit party selections now require unique profile members and respect the active-party limit, while omitted selections retain full-roster reserve behavior.
+- Preserved invalid Terra numeric options for engine validation by replacing silent falsy fallback defaults with nullish defaults.
+- Classified web API failures with explicit `400` malformed-JSON, `413` oversized-request, `422` validation, and `500` unexpected-error responses.
+- Added API, batch and Terra option regression coverage, plus a prominent observational/statistical warning in composition analysis results.
+- Replaced Terra’s generic compatibility actions with explicit gameplay kits for all 20 Terra characters. Kits now declare supported damage, healing, shields, buffs, debuffs, cleansing, damage-over-time, multi-hit, mode-selection and summon behaviors.
+- Added Terra-specific Meo-9 summon behavior and adapted Terra skills to the shared declarative Eldoria runtime.
+- Added runtime support for adaptive shield resistance and low-health conditional bonus damage.
+- Terra skill descriptions are now generated from executable engine steps, so displayed text reflects implemented behavior instead of promising unsupported delayed, passive or field mechanics.
+- Added full Terra profile validation and gameplay-kit regression coverage; all registered profiles and 109 tests pass under `npm run verify`.
+
+
 ## 0.1.7: modular battle composition and configurable battle data
 
 - Split party selection and encounter/wave lifecycle out of `core/battle.js`; added focused

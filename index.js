@@ -55,4 +55,7 @@ module.exports = {
   main,
   ...require("./simulator/stressTest"),
   ...require("./simulator/balanceAnalytics"),
+  ...require("./simulator/compositionAnalysis"),
+  ...require("./simulator/roleCoverage"),
+  ...require("./simulator/statisticalAnalysis"),
 };
