@@ -1345,7 +1345,7 @@ main {
     0 0 24px #65b9c855;
 }
 .unit-card.active-attacker .unit-name:after {
-  content: "  · ACTIVE";
+  content: "";
   font: 700 7px "DM Sans";
   letter-spacing: 1px;
   color: var(--gold2);
