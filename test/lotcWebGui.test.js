@@ -2,6 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
+const http = require('node:http');
 const net = require('node:net');
 const path = require('node:path');
 
@@ -11,6 +12,35 @@ async function freePort() {
   const port = probe.address().port;
   await new Promise((resolve) => probe.close(resolve));
   return port;
+}
+
+async function startServer(t) {
+  const port = await freePort();
+  const root = path.resolve(__dirname, '..');
+  const child = spawn(process.execPath, ['ui/web/server.js'], {
+    cwd: root,
+    env: { ...process.env, PORT: String(port) },
+    stdio: 'ignore',
+  });
+  t.after(() => { if (!child.killed) child.kill('SIGTERM'); });
+  const base = `http://127.0.0.1:${port}`;
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    if (child.exitCode !== null) throw new Error(`GUI server exited with ${child.exitCode}`);
+    try { if ((await fetch(`${base}/api/profile`)).ok) return { base, port }; } catch {}
+    await new Promise((resolve) => setTimeout(resolve, 40));
+  }
+  throw new Error('GUI server did not start');
+}
+
+function getStatus(port, requestPath, headers) {
+  return new Promise((resolve, reject) => {
+    const request = http.request({ hostname: '127.0.0.1', port, path: requestPath, headers }, (response) => {
+      response.resume();
+      response.on('end', () => resolve(response.statusCode));
+    });
+    request.on('error', reject);
+    request.end();
+  });
 }
 
  test('LOTC GUI roster remains available and active battle can be restored after reload', async (t) => {
@@ -126,4 +156,85 @@ test('GUI serves portrait thumbnails and falls back to the silhouette for missin
 
   // The fallback is scoped to portraits: other missing files still 404 rather than returning an image.
   assert.equal((await fetch(`${base}/missing.webp`)).status, 404);
+});
+
+test('GUI serves only the public static allowlist', async (t) => {
+  const { base } = await startServer(t);
+  for (const file of ['/', '/app.js', '/style.css', '/portraits/thumb/silhouette.webp']) {
+    assert.equal((await fetch(`${base}${file}`)).status, 200, `${file} should be public`);
+  }
+  for (const file of ['/server.js', '/index.js', '/content/profiles/index.js']) {
+    assert.equal((await fetch(`${base}${file}`)).status, 404, `${file} should not be public`);
+  }
+});
+
+test('GUI rejects malformed percent escapes with a client error', async (t) => {
+  const { base } = await startServer(t);
+  const response = await fetch(`${base}/%E0%A4%A`);
+  assert.equal(response.status, 400);
+});
+
+test('GUI counts request body bytes and rejects oversized UTF-8 payloads', async (t) => {
+  const { base } = await startServer(t);
+  const body = JSON.stringify({ text: '€'.repeat(400000) });
+  assert.ok(body.length < 1e6);
+  assert.ok(Buffer.byteLength(body) > 1e6);
+  const response = await fetch(`${base}/api/start`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body,
+  });
+  assert.equal(response.status, 413);
+  assert.match((await response.json()).error, /too large/i);
+});
+
+test('GUI enforces JSON content type and local Host/Origin while allowing requests without Origin', async (t) => {
+  const { base, port } = await startServer(t);
+  const missingType = await fetch(`${base}/api/reset`, { method: 'POST', body: '{}' });
+  assert.equal(missingType.status, 415);
+
+  assert.equal(await getStatus(port, '/api/profile', { host: 'attacker.example' }), 403);
+  const wrongOrigin = await fetch(`${base}/api/profile`, { headers: { origin: 'http://attacker.example' } });
+  assert.equal(wrongOrigin.status, 403);
+
+  const noOrigin = await fetch(`${base}/api/reset`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: '{}',
+  });
+  assert.equal(noOrigin.status, 200);
+});
+
+test('GUI state polls return diagnostics for the current phase and pending action', async (t) => {
+  const { base } = await startServer(t);
+  const roster = await (await fetch(`${base}/api/characters`)).json();
+  const started = await fetch(`${base}/api/start`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ party: roster.slice(0, 3).map((character) => character.id), seed: 731 }),
+  });
+  assert.equal(started.status, 200);
+  const initial = await started.json();
+  assert.ok(initial.diagnostics);
+  let state = initial;
+  for (let attempt = 0; attempt < 60 && !state.pending; attempt += 1) {
+    state = await (await fetch(`${base}/api/state`)).json();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  assert.equal(state.phase, 'player-turn');
+  assert.ok(state.pending);
+  assert.ok(Array.isArray(state.diagnostics.issues));
+  const diagnosticsResponse = await fetch(`${base}/api/diagnostics`);
+  assert.deepEqual(await diagnosticsResponse.json(), state.diagnostics);
+  const repeated = await (await fetch(`${base}/api/state`)).json();
+  assert.deepEqual(repeated.diagnostics, state.diagnostics);
+});
+
+test('GUI polling schedules after completion and cannot overlap requests', async (t) => {
+  const { base } = await startServer(t);
+  const app = await (await fetch(`${base}/app.js`)).text();
+  assert.match(app, /async function poll\(\)\{if\(polling\)return;/);
+  assert.match(app, /finally\{polling=false;if\(pollingActive\)pollTimer=setTimeout\(poll,350\);\}/);
+  assert.match(app, /function stopPolling\(\)\{pollingActive=false;/);
+  assert.doesNotMatch(app, /setInterval\(poll,350\)/);
 });
